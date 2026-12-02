@@ -86,11 +86,11 @@ const R2_BASE = "https://v.stickstep-media.com/t13edcb467bf1/";
 const PUBLISHED: Record<string, string> = {
   u1v1: "v4/u1-ep01",
   u1v2: "v4/u1-ep02",
-  u2v1: "v5/u2-ep01",
-  u2v2: "v5/u2-ep02",
-  u2v3: "v5/u2-ep03",
-  u2v4: "v5/u2-ep04",
-  u2v5: "v5/u2-ep05",
+  u2v1: "v6/u2-ep01",
+  u2v2: "v6/u2-ep02",
+  u2v3: "v6/u2-ep03",
+  u2v4: "v6/u2-ep04",
+  u2v5: "v6/u2-ep05",
 };
 for (const e of VIDEO_EPISODES) {
   const dir = PUBLISHED[e.id];
