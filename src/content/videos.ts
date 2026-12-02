@@ -43,10 +43,10 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
   ep("u1", 1, "과학적 탐구 방법", [1, 2], 193),
   ep("u1", 2, "과학의 발전과 지속가능한 삶", [3, 4, 5], 202, "과학의 발전"),
   // Ⅱ. 생물의 구성과 다양성
-  ep("u2", 1, "세포", [1, 2, 3], 203),
-  ep("u2", 2, "다양한 세포와 생물의 구성 단계", [4, 5], 202, "세포와 구성 단계"),
+  ep("u2", 1, "세포", [1, 2, 3], 202),
+  ep("u2", 2, "다양한 세포와 생물의 구성 단계", [4, 5], 199, "세포와 구성 단계"),
   ep("u2", 3, "생물다양성과 변이", [6, 7], 188),
-  ep("u2", 4, "생물의 분류", [8, 9], 203),
+  ep("u2", 4, "생물의 분류", [8, 9], 194),
   ep("u2", 5, "생물다양성 보전", [10], 185),
   // Ⅲ. 열
   ep("u3", 1, "온도와 열평형", [1, 2], 174),
@@ -86,11 +86,11 @@ const R2_BASE = "https://v.stickstep-media.com/t13edcb467bf1/";
 const PUBLISHED: Record<string, string> = {
   u1v1: "v4/u1-ep01",
   u1v2: "v4/u1-ep02",
-  u2v1: "v4/u2-ep01",
-  u2v2: "v4/u2-ep02",
-  u2v3: "v4/u2-ep03",
-  u2v4: "v4/u2-ep04",
-  u2v5: "v4/u2-ep05",
+  u2v1: "v5/u2-ep01",
+  u2v2: "v5/u2-ep02",
+  u2v3: "v5/u2-ep03",
+  u2v4: "v5/u2-ep04",
+  u2v5: "v5/u2-ep05",
 };
 for (const e of VIDEO_EPISODES) {
   const dir = PUBLISHED[e.id];
