@@ -40,8 +40,8 @@ const ep = (unitId: string, no: number, title: string, lessonNos: number[], seco
 
 export const VIDEO_EPISODES: VideoEpisode[] = [
   // Ⅰ. 과학과 인류의 지속가능한 삶
-  ep("u1", 1, "과학적 탐구 방법", [1, 2], 193),
-  ep("u1", 2, "과학의 발전과 지속가능한 삶", [3, 4, 5], 202, "과학의 발전"),
+  ep("u1", 1, "과학적 탐구 방법", [1, 2], 200),
+  ep("u1", 2, "과학의 발전과 지속가능한 삶", [3, 4, 5], 215, "과학의 발전"),
   // Ⅱ. 생물의 구성과 다양성
   ep("u2", 1, "세포", [1, 2, 3], 202),
   ep("u2", 2, "다양한 세포와 생물의 구성 단계", [4, 5], 199, "세포와 구성 단계"),
@@ -84,8 +84,8 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
  */
 const R2_BASE = "https://v.stickstep-media.com/t13edcb467bf1/";
 const PUBLISHED: Record<string, string> = {
-  u1v1: "v4/u1-ep01",
-  u1v2: "v4/u1-ep02",
+  u1v1: "v6/u1-ep01",
+  u1v2: "v6/u1-ep02",
   u2v1: "v6/u2-ep01",
   u2v2: "v6/u2-ep02",
   u2v3: "v6/u2-ep03",
