@@ -84,8 +84,8 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
  */
 const R2_BASE = "https://v.stickstep-media.com/t13edcb467bf1/";
 const PUBLISHED: Record<string, string> = {
-  u1v1: "v6/u1-ep01",
-  u1v2: "v6/u1-ep02",
+  u1v1: "v7/u1-ep01",
+  u1v2: "v7/u1-ep02",
   u2v1: "v6/u2-ep01",
   u2v2: "v6/u2-ep02",
   u2v3: "v6/u2-ep03",
