@@ -20,7 +20,7 @@
   color: var(--gold-deep); margin-bottom: 8px;
 }
 /* h1은 한 줄 확정(2026-07-15) — 25px 두 줄 대신 22px 한 줄, 좁은 기기에서만 keep-all 줄바꿈 허용 */
-.pwx-h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; color: var(--n900); word-break: keep-all; }
+.pwx-h1 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; color: var(--n900); word-break: keep-all; }
 .pwx-lead { margin: 10px auto 0; max-width: 300px; font-size: 14px; line-height: 1.6; color: var(--n600); word-break: keep-all; }
 .pwx-chips { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
 .pwx-chip {

@@ -67,12 +67,16 @@ export function splashScreen(o: { signedIn: boolean; instant?: boolean; onStart:
     haptic(HAPTIC.tap);
     o.onLogin();
   });
-  const teacherBtn = el("button", { class: "ld-teacher", text: "학부모·선생님이신가요?" }) as HTMLButtonElement;
-  teacherBtn.addEventListener("click", () => {
-    haptic(HAPTIC.tap);
-    snack("선생님·학부모 공간은 준비 중이에요. 곧 열려요");
+  // 셋째 자리는 소개 페이지로 가는 버튼이다(2026-12-03 사용자 결정). 그전의 "학부모·선생님이신가요?"는 누르면
+  // "준비 중" 안내만 뜨는 막힌 문이라 뺐다. 학습 관리 공간을 만들게 되면 그때 진입점을 다시 정한다.
+  // 링크(a)라서 새 탭으로 열린다. 정착 전에는 스타일(.splash-foot:not(.done) .ld-teacher)이 눌림을 막는다.
+  const aboutBtn = el("a", {
+    class: "ld-teacher ld-about",
+    text: "스틱스텝 소개 보기",
+    attrs: { href: `${base}about.html`, target: "_blank", rel: "noopener" },
   });
-  const buttons = [startBtn, loginBtn, teacherBtn];
+  aboutBtn.addEventListener("click", () => haptic(HAPTIC.tap));
+  const buttons = [startBtn, loginBtn];
   for (const b of buttons) b.disabled = true; // 정착(settle) 때 함께 열린다
 
   // 첫 화면 자체가 공개 홈페이지 역할을 하므로 사업자 정보는 로그인·온보딩 없이 바로 확인할 수 있어야 한다.
@@ -84,23 +88,19 @@ export function splashScreen(o: { signedIn: boolean; instant?: boolean; onStart:
   );
   // 법적 고지 문서(방침·환불)도 같은 이유로 로그인 없이 접근 — 부팅 전 화면이라 인앱 정책 화면 대신
   // 정적 원본(public/*.html)을 새 탭으로 연다(전자상거래법 고지·PG 심사 제출 URL과 동일 문서).
-  // 소개 페이지(about.html)도 같은 창구에 둔다(2026-08-11 사용자 확정 — 부모 설득·브랜드 검색용
-  // 정적 페이지라 문법이 같다). **"학부모·선생님이신가요?" 버튼에 연결하지 말 것**: 그 자리는
-  // 나중에 학생 진도 관리 공간이 들어올 역할 진입점이라 소개 페이지가 선점하면 안 된다.
+  // 소개 페이지(about.html)는 위의 셋째 버튼이 연다(2026-12-03부터. 그전에는 이 줄의 작은 링크였다).
   const legalLink = (file: string, label: string, cls = ""): HTMLElement =>
     el("a", { class: `splash-legal-link ${cls}`, text: label, attrs: { href: `${base}${file}`, target: "_blank", rel: "noopener" } });
   const legal = el(
     "div",
     { class: "splash-legal" },
-    legalLink("about.html", "스틱스텝 소개", "about"),
-    el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
     legalLink("terms.html", "이용약관"),
     el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
     legalLink("privacy.html", "개인정보처리방침"),
     el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
     legalLink("refund.html", "환불 정책"),
   );
-  const foot = el("div", { class: "footer splash-foot" }, startBtn, loginBtn, teacherBtn, business, legal);
+  const foot = el("div", { class: "footer splash-foot" }, startBtn, loginBtn, aboutBtn, business, legal);
   const elm = el("section", { class: "screen", attrs: { id: "sc-splash" } }, mid, foot);
 
   function setSignedIn(signedIn: boolean): void {
@@ -108,16 +108,6 @@ export function splashScreen(o: { signedIn: boolean; instant?: boolean; onStart:
     loginBtn.hidden = signedIn;
   }
   setSignedIn(o.signedIn);
-
-  let snackTimer = 0;
-  const snackEl = el("div", { class: "snack" });
-  elm.appendChild(snackEl);
-  function snack(msg: string): void {
-    snackEl.textContent = msg;
-    snackEl.classList.add("show");
-    window.clearTimeout(snackTimer);
-    snackTimer = window.setTimeout(() => snackEl.classList.remove("show"), 2000);
-  }
 
   // ---- 프레임 프리로드(발주본 → 폴백) ----
   let frames = FLIP_FRAMES;

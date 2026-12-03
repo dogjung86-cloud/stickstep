@@ -4,7 +4,7 @@
 //    부채가 되고 소비자도 반신반의한다. 제공기간 표기(2026-08-14 토스PG 12개월 정책): 유료 제공기간
 //    = 결제일부터 12개월 + 이후 무상 연장 — "기간 제한 없음" 계열 문구 금지(refund.html 10절 정본).
 // ② 30일 시험 대비 패스(단건 4,900원/과목, 자동 연장 없음) — 월 정기결제는 기각(체리피킹 역선택+빌링 비용).
-// ③ 초얼리버드(4,900원 균일, 2026-12-03부터 켬)가 켜져 있으면 플랜 카드를 숨기고 정가 취소선을 그린다.
+// ③ 얼리버드(4,900원 균일, 2026-12-03부터 켬. 화면 이름은 "얼리버드 할인가")가 켜져 있으면 플랜 카드를 숨기고 정가 취소선을 그린다.
 //    30일 패스는 따로 스위치(core/purchase.ts pass30Open, 지금 닫힘)가 있어, 닫혀 있는 동안은 정가 상태에서도
 //    소장만 보인다. 초얼리버드를 꺼도 패스가 저절로 나타나지 않는다.
 // 업셀 사다리 = "패스 세 번이면 소장 가격"(4,900×3 ≈ 옛 정가 14,900. 패스를 다시 열 때 가격과 함께 다시 맞춘다).
@@ -72,7 +72,8 @@ export function paywallScreen(opts: {
     { class: "pwx-hero pwx-rise r1" },
     el("div", { class: "pwx-markwrap", html: stepMarkSvg("pwx") }),
     el("div", { class: "pw-title pwx-eyebrow", text: `${BRAND.name} 프리미엄` }),
-    el("h1", { class: "pwx-h1", text: "문제집 한 권 값으로, 과목을 통째로" }), // 한 줄 확정(2026-07-27 v4)
+    // 제목(2026-12-03 사용자 지시): 가격이 문제집 한 권보다 한참 낮아져 "문제집 한 권 값으로"를 바꿨다. 쉼표 뒤에서 두 줄.
+    el("h1", { class: "pwx-h1", html: "문제집 한 권 값도 안 되는 가격으로,<br>과목을 통째로" }),
     // 제공기간 칩(2026-08-14 토스PG 심사 대응): "기간 제한 없음" 계열 문구는 PG 신고 제공기간
     // (12개월)과 불일치로 읽혀 심사 반려 사유가 된다 — 소장 = 12개월 보장 + 무상 연장으로 표기.
     el("ul", { class: "pwx-chips" }, trust("제공기간 12개월+무상 연장"), trust("자동결제 없음"), trust("이용 전 7일 환불")),
@@ -431,7 +432,7 @@ export function paywallScreen(opts: {
     // 과목 아래 안내 — 상태 우선순위: 얼리버드 균일가 → 패스 균일가 → 보유분 안내 → 묶음 사다리.
     // 노출 과목이 3종 미만이면(공개 게이트 — 과학 2종) 닿을 수 없는 "3과목부터" 문구를 뺀다.
     hint.textContent = eb
-      ? `지금은 초얼리버드 할인가 · 몇 과목을 담아도 과목당 ${won(EARLY_BIRD.perSubject)}`
+      ? `지금은 얼리버드 할인가 · 몇 과목을 담아도 과목당 ${won(EARLY_BIRD.perSubject)}`
       : plan === "pass30"
         ? `30일 패스는 몇 과목이든 과목당 ${won(PASS30.price)} · 묶음 할인은 소장에 있어요`
         : owned.size > 0
@@ -461,7 +462,7 @@ export function paywallScreen(opts: {
     // 필은 "기간 한정" 희소성만 진다(끝나는 날을 정하지 않았으므로 "2달" 같은 기간은 적지 않는다).
     const saved = eb ? priceOf(n) - total : plan === "own" ? saveOf(n) : 0;
     save.style.display = saved > 0 ? "" : "none";
-    save.textContent = saved > 0 ? (eb ? "초얼리버드 할인가 · 기간 한정" : `따로 살 때보다 ${won(saved)} 아껴요`) : "";
+    save.textContent = saved > 0 ? (eb ? "얼리버드 할인가 · 기간 한정" : `따로 살 때보다 ${won(saved)} 아껴요`) : "";
     up.style.display = plan === "pass30" ? "" : "none";
     up.textContent = plan === "pass30" ? "패스 세 번이면 소장 가격이에요 · 오래 볼 거면 소장이 이득" : "";
     cta.textContent =

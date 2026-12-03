@@ -2930,6 +2930,9 @@ button.he-fig:active:not(:disabled) { transform: scale(.985); }
 .ld-login { width: 100%; height: 52px; border-radius: var(--r-md); border: 1.5px solid var(--n300); background: #fff; font-size: 15.5px; font-weight: 700; color: var(--n800); transition: transform .14s var(--spring-soft), background .16s; }
 .ld-login:active { transform: scale(.975); background: var(--n50); }
 .ld-teacher { width: 100%; padding: 8px 0 2px; font-size: 13px; font-weight: 600; color: var(--n500); }
+/* 소개 페이지로 가는 링크 버튼(2026-12-03, 옛 학부모 버튼 자리). 링크라서 블록으로 세우고, 첫 화면이 자리 잡기 전에는 눌리지 않게 한다 */
+a.ld-teacher { display: block; text-align: center; color: var(--blue); font-weight: 700; text-decoration: none; }
+.splash-foot:not(.done) a.ld-teacher { pointer-events: none; }
 .splash-business { margin-top: 8px; padding: 17px 12px 2px; border-top: 1px solid var(--n150); text-align: center; }
 /* 명도: 구 n500/n400은 심사 캡처에서 흐릿하다는 사용자 지적(2026-08-15) — 두 단계 진하게. */
 .splash-business-title { margin-bottom: 7px; font-size: 11.5px; font-weight: 700; color: var(--n700); }

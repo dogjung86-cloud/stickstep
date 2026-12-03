@@ -52,7 +52,7 @@ ok((await T(".pw-title")).includes("프리미엄"), "e2e 계약: .pw-title에 '�
 ok((await page.$$(".screen.active .pwx-plan")).length === 0, "얼리버드: 플랜 카드 없음(SKU 단일화)");
 ok((await T(".pwx-amount")) === "4,900원", `초얼리버드 1과목 = 4,900원 (실측 ${await T(".pwx-amount")})`);
 ok((await T(".pwx-strike")) === "7,900원", `정가 취소선 7,900원 (실측 ${await T(".pwx-strike")})`);
-ok((await T(".pwx-save")).includes("초얼리버드"), "초얼리버드 할인 필");
+ok((await T(".pwx-save")) === "얼리버드 할인가 · 기간 한정", `얼리버드 할인 필 (실측 ${await T(".pwx-save")})`);
 // 회귀 가드(2026-07-27): 얼리버드 절약 필에 금액을 쓰면 3과목 구간에서 할인폭이 꺾여 보인다
 // (정가 사다리의 3과목째만 +9,000원이라 5,000/5,100/4,200/5,600 — 계산 오류로 읽힘).
 ok(!(await T(".pwx-save")).includes("아껴요"), "얼리버드 필에 절약 금액 없음(3과목 꺾임 가드)");
