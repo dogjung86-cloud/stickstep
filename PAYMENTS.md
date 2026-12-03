@@ -64,9 +64,9 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 | ① | 키 짝 가드·폴백 제거 코드 선배포(엣지 함수 v4 + main) + 판매 스위치 닫힘 배포(아래 절) | 세션 | ✓ 2026-11-10 |
 | ② | 수파베이스 Secrets `TOSS_SECRET_KEY` → live_sk_ | 사용자(대시보드) | ✓ 2026-12-03(사용자 입력. 확인: GET pay-order mode=live, open=false) |
 | ③ | Vercel Production env `VITE_TOSS_CLIENT_KEY` → live_ck_ | 사용자(대시보드) | ✓ 2026-12-03(사용자 입력. 유형은 Config: Vercel이 `VITE_` 접두 변수를 Secret 유형으로는 저장하지 않는다. 환경은 Production만) |
-| ④ | 재배포(main push 또는 Vercel Redeploy) | 세션 또는 사용자 | 대기 |
-| ⑤ | 확인: GET pay-order mode=live · 운영 번들 live_ck_ 접두 · 시트 테스트 배지 소멸 | 세션 | 대기 |
-| ⑥ | 실카드 소액 결제 → orders paid·test_mode false·entitlements 확인 → 상점관리자 취소 → 이용권 회수 | 사용자 결제 + 세션 확인 | 대기 |
+| ④ | 재배포(main push 또는 Vercel Redeploy) | 세션 또는 사용자 | ✓ 2026-12-03(main 51d429ba push) |
+| ⑤ | 확인: GET pay-order mode=live · 운영 번들 live_ck_ 접두 · 시트 테스트 배지 소멸 | 세션 | ✓ 2026-12-03(GET mode=live·open=false, 운영 번들의 env에 `VITE_TOSS_CLIENT_KEY:"live_ck_…"`. 번들에 남는 test_ck_ 글자는 env가 빌 때만 쓰는 코드 기본값이다. 테스트 배지는 판매 스위치가 닫혀 주문 시트가 열리지 않아 눈으로는 못 봄) |
+| ⑥ | 실카드 소액 결제 → orders paid·test_mode false·entitlements 확인 → 상점관리자 취소 → 이용권 회수 | 사용자 결제 + 세션 확인 | 대기(판매 스위치를 연 직후에 한다) |
 
 - ②와 ③ 사이의 틈은 키 짝 가드가 "점검 중"으로 막는다(카드 인증 전 단계). 어느 쪽을 먼저 바꿔도 안전.
 - 두 키는 개발자센터 → API 키 → **"API 개별 연동 키"** 탭의 라이브 키, **같은 상점(MID sticksbzvn)** 짝이다.
@@ -79,7 +79,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 
 ### 판매 스위치(2026-11-10 사용자 확정: 판매 개시는 아직, 시작하면 과학만)
 
-- **현재 닫힘.** 클라 `src/core/purchase.ts`의 `SALES_OPEN`과 서버 `pay-order`의 `SALES_OPEN`이 둘 다 false다
+- **현재 닫힘(2026-12-03 라이브 키 전환 뒤에도 닫힘 유지).** 클라 `src/core/purchase.ts`의 `SALES_OPEN`과 서버 `pay-order`의 `SALES_OPEN`이 둘 다 false다
   (두 값의 동기는 qa/e2e-pay [P]가 대조). 닫힘이면 페이월은 혜택·과목·가격 안내를 그대로 보여 주고 CTA만
   "곧 판매를 시작해요"로 잠근다(아래 줄: "판매 준비 중이에요 · 무료 레슨은 지금 바로 이용할 수 있어요").
   buyPremium은 `{r:"closed"}`를 돌려주고, 서버는 모든 주문을 403 `sales_closed`로 거절한다(주문 행 미생성).
