@@ -108,6 +108,10 @@ export interface AppState {
   // 개념 영상 시청 기록(영상 id → 어디까지 봤는지, 다 봤는지). 기기 저장이고 동기화에서 뺀다
   // (progress 표에 컬럼이 없다. rowOf에 넣으면 push 전체가 400으로 죽는다).
   videos?: Record<string, VideoProgress>;
+  // 유료 콘텐츠 첫 입장 확인(이용권 id → 확인한 시각 ISO). 결제한 과목의 유료 콘텐츠에 처음 들어갈 때
+  // "입장하면 환불이 불가능합니다"를 묻고, "입장할게요"를 누른 과목을 적는다(core/paidUse.ts, 2026-12-03).
+  // 기기 저장이고 동기화에서 뺀다(progress 표에 컬럼이 없다). 이용권이 사라지면 purchase.ts가 지운다.
+  paidUse?: Record<string, string>;
 }
 
 /** 개념 영상 한 편의 시청 기록. sec = 마지막으로 본 위치(초), done = 끝까지(9할 넘게) 본 적이 있다,
@@ -320,6 +324,20 @@ export function setPremium(v: boolean, subjectIds?: string[]): void {
   state.premium = v;
   if (!v) state.premiumSubjectIds = [];
   else if (subjectIds) state.premiumSubjectIds = [...new Set([...(state.premiumSubjectIds ?? []), ...subjectIds])];
+  save();
+}
+
+/** 실제로 결제한 이용권이 있는가(운영 계정 겹층과 검토 모드는 결제가 아니라서 치지 않는다). */
+export function hasPaidPremium(): boolean {
+  return state.premium;
+}
+
+/** 유료 콘텐츠 첫 입장을 확인한 과목들을 적는다(이용 시작 고지를 본 시각). */
+export function markPaidUse(subjectIds: string[]): void {
+  const at = new Date().toISOString();
+  const next = { ...(state.paidUse ?? {}) };
+  for (const id of subjectIds) if (!next[id]) next[id] = at;
+  state.paidUse = next;
   save();
 }
 

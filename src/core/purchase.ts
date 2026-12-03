@@ -230,7 +230,9 @@ function applyEntitlements(rows: EntitlementRow[]): void {
         .map((e) => e.subject_id),
     ),
   ];
-  applySyncedState({ premium: ids.length > 0, premiumSubjectIds: ids });
+  // 이용권이 사라진 과목(환불, 30일 패스 만료)의 첫 입장 확인은 지운다. 다시 사면 다시 묻는다(core/paidUse.ts).
+  const paidUse = Object.fromEntries(Object.entries(getState().paidUse ?? {}).filter(([id]) => ids.includes(id)));
+  applySyncedState({ premium: ids.length > 0, premiumSubjectIds: ids, paidUse });
 }
 
 /** 서버 이용권 재조회(로그인 직후 sync.ts fullSync·구매 복원이 호출) — 성공 여부만 반환.

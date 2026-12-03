@@ -28,6 +28,8 @@ export interface ExamScreenOpts {
   onOpenLesson: (lessonId: string) => void;
   /** 재응시 잠금 시 페이월로 — 구매가 끝나면 unlocked 콜백으로 되돌아온다. */
   onPaywall: (unlocked: () => void) => void;
+  /** 재응시(두 번째 응시부터)는 유료 기능이라 그 과목의 이용 시작이다. 결제 뒤 처음이면 main.ts가 먼저 묻고 proceed를 부른다. */
+  onPaidUse?: (proceed: () => void) => void;
 }
 
 export function examScreen(unitId: string, opts: ExamScreenOpts): Screen {
@@ -188,7 +190,7 @@ function buildExamScreen(def: ExamDef, unit: Unit, opts: ExamScreenOpts): Screen
       cta.classList.add("gold");
     } else {
       cta.classList.remove("gold");
-      setCTA("시험 시작하기", true, startExam, true);
+      setCTA("시험 시작하기", true, beginExam, true);
     }
   }
 
@@ -222,6 +224,12 @@ function buildExamScreen(def: ExamDef, unit: Unit, opts: ExamScreenOpts): Screen
 
   // 이번 시험지까지 반영된 출제 이력(무중복 순환) — 제출 완료 때만 store에 실린다(중도 이탈 미기록).
   let pendingSeen: string[] | null = null;
+
+  /** 시험 시작의 관문: 재응시(이미 한 번 응시한 뒤)는 유료 기능이라, 결제 뒤 처음이면 이용 시작 확인을 먼저 거친다. */
+  function beginExam(): void {
+    if (examRecordOf(def.id).attempts >= 1 && opts.onPaidUse) opts.onPaidUse(startExam);
+    else startExam();
+  }
 
   function startExam(): void {
     const fresh = drawFreshExamItems(def, examRecordOf(def.id).seen ?? []);
@@ -575,9 +583,9 @@ function buildExamScreen(def: ExamDef, unit: Unit, opts: ExamScreenOpts): Screen
       haptic(HAPTIC.tap);
       if (isExamRetakeLocked(def.id)) opts.onPaywall(() => {
         paintRetake();
-        startExam();
+        beginExam();
       });
-      else startExam();
+      else beginExam();
     });
     footer.append(cta, retake);
     setCTA("홈으로", true, opts.onExit, true);

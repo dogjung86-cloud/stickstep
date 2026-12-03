@@ -1,4 +1,4 @@
-// 부모용 소개 페이지 미디어 생산 — ① 마케팅 GIF 5종 → 애니 webp ② 홈 걷기 연출 녹화 → 애니 webp
+// 부모용 소개 페이지 미디어 생산 — ① 랩 조작 장면은 qa/make-about-labs.mjs가 따로 굽는다(2026-12-02, 옛 마케팅 GIF 변환은 뺐다) ② 홈 걷기 연출 녹화 → 애니 webp
 // ③ 단원 종합 평가(문항·결과 진단) 실플레이 캡처 ④ 오답노트(실제 u3 문항 스냅샷 시드) 캡처.
 // PORT=<dev포트> node qa/make-about-media.mjs → public/about/*.webp
 // answerCurrent/playExam은 qa/e2e-exam-u3.mjs 정본을 이식(dev 전용 data-ans 사용).
@@ -8,22 +8,11 @@ import fs from "node:fs";
 import path from "node:path";
 
 const PORT = process.env.PORT || "5173";
-const GIF_DIR = "D:/Brilliant Science/output/marketing-video";
+// 일부만 다시 만들려면 ONLY=walk처럼 준다(쉼표로 여럿: walk,exam,notebook). 나머지 파일은 건드리지 않는다.
+const ONLY = (process.env.ONLY || "").split(",").map((x) => x.trim()).filter(Boolean);
+const want = (name) => ONLY.length === 0 || ONLY.includes(name);
 fs.mkdirSync("public/about", { recursive: true });
 fs.mkdirSync("qa/shots", { recursive: true });
-
-// ── ① GIF → 애니메이션 webp(480w·12fps) ──
-const GIFS = [
-  ["gif-heat-particles.gif", "lab-heat.webp"],
-  ["gif-boyle-syringe.gif", "lab-boyle.webp"],
-  ["gif-color-mix.gif", "lab-color.webp"],
-  ["gif-moon-phase.gif", "lab-moon.webp"],
-  ["gif-laser-reflect.gif", "lab-laser.webp"],
-];
-for (const [src, out] of GIFS) {
-  execFileSync("ffmpeg", ["-y", "-i", path.join(GIF_DIR, src), "-vf", "fps=12,scale=480:-2:flags=lanczos", "-c:v", "libwebp", "-q:v", "60", "-compression_level", "6", "-loop", "0", "-an", `public/about/${out}`], { stdio: "pipe" });
-  console.log(`gif→webp ${out} (${Math.round(fs.statSync(`public/about/${out}`).size / 1024)}KB)`);
-}
 
 const browser = await chromium.launch({ channel: "chrome", headless: true });
 const STUB = "export const createHotContext=()=>({accept(){},dispose(){},prune(){},on(){},send(){}});export function updateStyle(id,css){let s=document.querySelector(`style[data-vite-dev-id=\"${id}\"]`);if(!s){s=document.createElement('style');s.setAttribute('data-vite-dev-id',id);document.head.appendChild(s)}s.textContent=css}export function removeStyle(){}export function injectQuery(u){return u}";
@@ -52,7 +41,7 @@ async function prep(page, seed) {
 }
 
 // ── ② 홈 걷기 연출 녹화(__walkHome DEV 훅) → 지도 영역 크롭 애니 webp ──
-{
+if (want("walk")) {
   const vidDir = "qa/tmp-walkvid";
   fs.rmSync(vidDir, { recursive: true, force: true });
   const ctx = await browser.newContext({ viewport: { width: 420, height: 900 }, recordVideo: { dir: vidDir, size: { width: 420, height: 900 } } });
@@ -67,8 +56,9 @@ async function prep(page, seed) {
     // 녹화는 페이지 로드 시점부터라 앞부분은 스플래시·부팅이다 — 걷기(__walkHome 이후)는 영상
     // 꼬리에 있으니 전체 길이를 재서 끝에서 4.3초를 자른다(앞에서 자르면 사업자 정보가 섞이는 실사고).
     const dur = parseFloat(execFileSync("ffprobe", ["-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path.join(vidDir, vid)]).toString());
+    // 자르는 자리(y 150부터 384): 마친 레슨, 영상 칸, 다음 레슨까지. 지도에 영상 칸이 생겨 걷는 구간이 위로 올라왔다(2026-12-03).
     const ss = Math.max(0, dur - 4.3).toFixed(2);
-    execFileSync("ffmpeg", ["-y", "-ss", ss, "-t", "4.1", "-i", path.join(vidDir, vid), "-vf", "crop=420:448:0:380,fps=12", "-c:v", "libwebp", "-q:v", "62", "-compression_level", "6", "-loop", "0", "-an", "public/about/walkmap.webp"], { stdio: "pipe" });
+    execFileSync("ffmpeg", ["-y", "-ss", ss, "-t", "4.1", "-i", path.join(vidDir, vid), "-vf", "crop=420:384:0:150,fps=12", "-c:v", "libwebp", "-q:v", "62", "-compression_level", "6", "-loop", "0", "-an", "public/about/walkmap.webp"], { stdio: "pipe" });
     console.log(`walkmap.webp (${Math.round(fs.statSync("public/about/walkmap.webp").size / 1024)}KB, 원본 ${dur.toFixed(1)}s의 꼬리)`);
   } else console.log("걷기 비디오 미생성 — 건너뜀(블록2는 정적 map.webp 폴백)");
 }
@@ -99,7 +89,7 @@ async function answerCurrent(page, correct) {
     return { type };
   }, correct);
 }
-{
+if (want("exam")) {
   const page = await browser.newPage({ viewport: { width: 420, height: 900 }, deviceScaleFactor: 2 });
   await prep(page, { ...SEED_BASE, lessons: { u3l1: done, u3l2: done } });
   await boot(page);
@@ -137,7 +127,7 @@ async function answerCurrent(page, correct) {
 }
 
 // ── ④ 오답노트 — 실제 u3 문항 스냅샷 시드(복습 탭 → 오답노트) ──
-{
+if (want("notebook")) {
   const note = (key, lessonId, q, opts, answer, explain, overcome = false) => ({
     key, kind: "lesson", srcId: lessonId, lessonId, type: "mcq", q, opts, answer: [answer],
     explain, hasFigure: false, wrongCount: 1, overcome, ts: Date.now() - 3600e3,
@@ -175,6 +165,7 @@ async function answerCurrent(page, correct) {
 // ── 정적 PNG → webp(640w) — process-geo.mjs 캔버스 문법 ──
 const conv = await browser.newPage();
 for (const name of ["about-exam", "about-examresult", "about-examdiag", "about-notebook"]) {
+  if (!want(name === "about-notebook" ? "notebook" : "exam")) continue;
   const p = `qa/shots/${name}.png`;
   if (!fs.existsSync(p)) continue;
   const b64 = fs.readFileSync(p).toString("base64");

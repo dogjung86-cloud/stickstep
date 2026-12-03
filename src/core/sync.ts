@@ -180,6 +180,7 @@ export function accountSwitchPatch(local: Readonly<AppState>, row: ProgressRow |
     avatarPreset: null,
     lastUnits: {},
     recentUnitId: null,
+    paidUse: {}, // 유료 첫 입장 확인도 계정의 것이다(새 계정의 이용권에는 다시 묻는다)
   };
 }
 

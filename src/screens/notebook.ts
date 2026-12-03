@@ -69,6 +69,8 @@ export function notebookScreen(
   onClose: () => void,
   onOpenLesson?: (id: string) => void,
   onAskTutor?: (n: WrongNote) => void, // AI 튜터 활성 시에만 전달(main.ts가 게이트) — 카드에 질문 버튼이 생긴다
+  // 다시 풀기는 유료 복습 기능이라 그 문제 과목의 이용 시작이다. 결제 뒤 처음이면 main.ts가 먼저 묻고 proceed를 부른다.
+  onPaidUse?: (lessonId: string, proceed: () => void) => void,
 ): Screen {
   const close = el("button", { class: "backbtn", attrs: { "aria-label": "닫기" }, html: icon("x", 22) });
   close.addEventListener("click", () => {
@@ -297,8 +299,12 @@ export function notebookScreen(
       const start = el("button", { class: "nb-retry", text: "다시 풀기" });
       start.addEventListener("click", () => {
         haptic(HAPTIC.tap);
-        start.remove();
-        mountSolver(n, card, zone);
+        const go = (): void => {
+          start.remove();
+          mountSolver(n, card, zone);
+        };
+        if (onPaidUse) onPaidUse(n.lessonId, go);
+        else go();
       });
       zone.appendChild(start);
     } else if (n.explain) {

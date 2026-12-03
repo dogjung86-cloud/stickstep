@@ -1,4 +1,6 @@
-import { findEpisode, episodeOfLesson, isVideoVisible, isVideoLocked } from "./content/videos";
+import { findEpisode, episodeOfLesson, isVideoVisible, isVideoLocked, type VideoEpisode } from "./content/videos";
+import { paidUsePending, confirmPaidUse } from "./core/paidUse";
+import { openPaidUseSheet } from "./ui/paidUseGate";
 import { videoScreen } from "./screens/video";
 import { runningLoops } from "./core/anim";
 import "./styles/tokens.css";
@@ -331,7 +333,14 @@ window.addEventListener("hashchange", () => {
  *  오답 "수집"은 무료 사용자도 계속된다(구매 순간 과거 오답이 이미 쌓여 있게) — 잠긴 건 열람·다시 풀기. */
 function openNotebook(): void {
   if (isPremium() || isReviewMode()) {
-    nav.go(notebookScreen(() => nav.back(), openLesson, isTutorConfigured() ? openTutor : undefined));
+    nav.go(
+      notebookScreen(
+        () => nav.back(),
+        openLesson,
+        isTutorConfigured() ? openTutor : undefined,
+        (lessonId, proceed) => guardPaidUse(unitsOfLessons([lessonId]), proceed),
+      ),
+    );
     return;
   }
   nav.go(
@@ -370,7 +379,13 @@ function openTutor(note?: WrongNote): void {
 /** 취약 단원 문제 뽑기(복습 탭) — 프리미엄 전용. 잠겨 있으면 페이월을 먼저 보여 준다. */
 function openWeakDrill(): void {
   if (isPremium() || isReviewMode()) {
-    nav.go(weakDrillScreen({ onExit: () => goTab("review"), onOpenLesson: openLesson }));
+    nav.go(
+      weakDrillScreen({
+        onExit: () => goTab("review"),
+        onOpenLesson: openLesson,
+        onPaidUse: (lessonIds, proceed) => guardPaidUse(unitsOfLessons(lessonIds), proceed),
+      }),
+    );
     return;
   }
   nav.go(
@@ -480,6 +495,7 @@ function openExam(unitId: string): void {
     examScreen(unitId, {
       onExit: goHome,
       onOpenLesson: openLesson,
+      onPaidUse: (proceed) => guardPaidUse([unitId], proceed),
       onPaywall: (unlocked) =>
         nav.go(
           paywallScreen({
@@ -552,10 +568,38 @@ function rememberUnit(unitId: string): void {
   setLastUnit(`${subjectOfUnit(unitId)}:${gradeOfUnit(unitId)}`, unitId);
 }
 
+/** 유료 콘텐츠 첫 입장 확인(core/paidUse.ts): 결제한 과목의 유료 콘텐츠에 처음 들어가는 길이면 "입장하면 환불이 불가능합니다"
+ *  시트를 띄우고, "입장할게요"를 눌렀을 때만 이어 간다. 물을 것이 없으면(무료 사용자, 이미 확인한 과목 등) 바로 이어 간다.
+ *  유료 레슨, 유료 개념 영상, 단원 평가 재응시, 오답노트 다시 풀기, 취약 단원 문제 뽑기가 이 관문을 지난다(환불 정책 3절과 같은 목록). */
+function guardPaidUse(unitIds: string[], proceed: () => void): void {
+  const pending = paidUsePending(unitIds);
+  const host = nav.top?.el;
+  if (pending.length === 0 || !host) {
+    proceed();
+    return;
+  }
+  openPaidUseSheet(
+    host,
+    pending.map((s) => s.name),
+    {
+      onEnter: () => {
+        confirmPaidUse(pending);
+        proceed();
+      },
+    },
+  );
+}
+const unitsOfLessons = (lessonIds: string[]): string[] => lessonIds.map((id) => findLesson(id)?.unit.id).filter((u): u is string => !!u);
+
 /** 개념 영상을 연다. 닫으면(닫기 버튼이든 뒤로가기든) onClosed로 연 쪽에 알린다. 유료 잠금은 연 쪽이 먼저 거른다. */
 function openVideo(episodeId: string, onClosed?: () => void): void {
   const ep = findEpisode(episodeId);
   if (!ep || !isVideoVisible(ep) || isVideoLocked(ep)) return;
+  // 유료 영상(맡는 첫 레슨이 유료 레슨)은 그 과목의 이용 시작이다. 처음이면 먼저 묻는다.
+  if (findLesson(ep.lessons[0])?.lesson.premium) guardPaidUse([ep.unitId], () => playVideo(ep, onClosed));
+  else playVideo(ep, onClosed);
+}
+function playVideo(ep: VideoEpisode, onClosed?: () => void): void {
   rememberUnit(ep.unitId);
   lastUnitId = ep.unitId;
   // 영상 화면으로 넘어가면 라우터가 그리기 루프를 모두 멈춘다. 돌아왔을 때 보던 화면(랩의 무대 등)이 멈춘 채로 남지 않게,
@@ -590,6 +634,11 @@ function openLesson(id: string): void {
     );
     return;
   }
+  // 유료 레슨은 그 과목의 이용 시작이다. 결제한 뒤 처음이면 먼저 묻는다(무료 레슨은 묻지 않는다).
+  if (found.lesson.premium) guardPaidUse([found.unit.id], () => startLesson(id, found));
+  else startLesson(id, found);
+}
+function startLesson(id: string, found: NonNullable<ReturnType<typeof findLesson>>): void {
   const wasDone = isDone(id); // 첫 완료 판정 — 복습 재플레이 귀환에는 걷기 연출이 없다
   const lessonVideo = episodeOfLesson(id); // 이 레슨을 맡는 개념 영상(없거나 아직 안 보이면 null)
   const player = createLessonPlayer(found.lesson, {

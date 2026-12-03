@@ -62,8 +62,8 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 | 순서 | 할 일 | 담당 | 상태 |
 |---|---|---|---|
 | ① | 키 짝 가드·폴백 제거 코드 선배포(엣지 함수 v4 + main) + 판매 스위치 닫힘 배포(아래 절) | 세션 | ✓ 2026-11-10 |
-| ② | 수파베이스 Secrets `TOSS_SECRET_KEY` → live_sk_ | 사용자(대시보드) | 보류(사용자 "아직 라이브 키 하지 말 것", 2026-11-10) |
-| ③ | Vercel Production env `VITE_TOSS_CLIENT_KEY` → live_ck_ | 사용자(대시보드) | 보류(같음) |
+| ② | 수파베이스 Secrets `TOSS_SECRET_KEY` → live_sk_ | 사용자(대시보드) | ✓ 2026-12-03(사용자 입력. 확인: GET pay-order mode=live, open=false) |
+| ③ | Vercel Production env `VITE_TOSS_CLIENT_KEY` → live_ck_ | 사용자(대시보드) | ✓ 2026-12-03(사용자 입력. 유형은 Config: Vercel이 `VITE_` 접두 변수를 Secret 유형으로는 저장하지 않는다. 환경은 Production만) |
 | ④ | 재배포(main push 또는 Vercel Redeploy) | 세션 또는 사용자 | 대기 |
 | ⑤ | 확인: GET pay-order mode=live · 운영 번들 live_ck_ 접두 · 시트 테스트 배지 소멸 | 세션 | 대기 |
 | ⑥ | 실카드 소액 결제 → orders paid·test_mode false·entitlements 확인 → 상점관리자 취소 → 이용권 회수 | 사용자 결제 + 세션 확인 | 대기 |
@@ -90,6 +90,10 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 - **판매 개시 절차(순서를 지킬 것)**: ① 라이브 키 입력(위 표 ②③, 스위치가 닫혀 있으니 먼저 해도 안전)
   ② 얼리버드 여부 결정 ③ 두 `SALES_OPEN`을 true로, pay-order 재배포, main 배포 ④ 운영 확인(GET open:true·
   mode:live, 시트 테스트 배지 소멸) ⑤ 본인 카드 소액 결제 → 상점관리자 취소 → 이용권 회수.
+- **판매를 열기 전에 막아야 할 것(2026-12-03 발견, 코드 읽기로 확인)**: 유료 잠금이 과목을 구분하지 않는다
+  (`isPremiumLocked`가 `isPremium()`만 본다). 중1 과학만 사도 중2 과학의 유료 레슨, 영상, 재응시가 열린다.
+  두 `SALES_OPEN`을 true로 바꾸기 전에 과목별 잠금으로 고친다. 라이브 키 입력은 스위치가 닫혀 있어 먼저 해도 된다.
+- 유료 첫 입장 확인(환불 불가 고지 시트, CLAUDE.md 같은 이름 항목)도 판매 개시 전에 운영에 나가 있어야 한다.
 - 왜 스위치가 먼저였나: Vercel에 live_ck_를 넣어 둔 상태에서 스위치 없이 아무 main 푸시가 나가면 그 배포부터
   바로 실판매가 열린다. 스위치가 닫혀 있으면 키를 미리 넣어도 판매는 열리지 않는다.
 

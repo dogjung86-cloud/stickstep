@@ -3,7 +3,7 @@
 // webp 변환은 process-geo.mjs 문법(헤드리스 크롬 캔버스 — sharp 불요).
 // 일반 사용자가 보는 화면으로 찍는다(sessionStorage "ss.pub"="1"). dev 기본은 전 과목이 열려 있어
 // 소개 페이지에 일반 사용자에게는 없는 과목 탭까지 찍힌다(2026-11-11 과목 탭 닫기 때 바로잡음).
-// 일부만 다시 찍으려면 ONLY=map처럼 준다(쉼표로 여럿: map,lab,quiz,space). 나머지 파일은 건드리지 않는다.
+// 일부만 다시 찍으려면 ONLY=map처럼 준다(쉼표로 여럿: map,lab,quiz,space,video). 나머지 파일은 건드리지 않는다.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 
@@ -116,6 +116,31 @@ if (want("space")) {
     await page.screenshot({ path: "qa/shots/about-space.png" });
     shots.push("about-space");
   } else console.log("space 캔버스 미도달 — 건너뜀");
+  await page.close();
+}
+
+// ── 5: 개념 영상 재생 화면(열 단원 첫 영상, 무료) ── 영상은 R2에서 받아 오므로 네트워크가 필요하다.
+// VIDEO_AT=<초>로 멈출 자리를 고른다(기본 135초, 입자 그림과 그래프가 함께 나온 장면). 도해가 화면에 꽉 찬 장면을 고른다.
+if (want("video")) {
+  const page = await newSeeded({ lessons: { u3l1: done, u3l2: done }, lastUnits: { "sci:g1": "u3" }, recentUnitId: "u3" });
+  await boot(page);
+  await page.evaluate(() => document.querySelector('.screen.active .gm-vid[data-vid="u3v1"]').click());
+  await page.waitForSelector("#sc-video video", { timeout: 10000 });
+  const at = Number(process.env.VIDEO_AT || 135);
+  const ok = await page.evaluate(async (at) => {
+    const v = document.querySelector("#sc-video video");
+    for (let i = 0; i < 100 && v.readyState < 1; i++) await new Promise((r) => setTimeout(r, 200));
+    if (v.readyState < 1) return false;
+    v.pause();
+    await new Promise((res) => { v.addEventListener("seeked", res, { once: true }); v.currentTime = Math.min(at, v.duration - 1); });
+    for (let i = 0; i < 50 && v.readyState < 2; i++) await new Promise((r) => setTimeout(r, 200));
+    return v.readyState >= 2;
+  }, at);
+  if (ok) {
+    await page.waitForTimeout(900);
+    await page.screenshot({ path: "qa/shots/about-video.png" });
+    shots.push("about-video");
+  } else console.log("영상을 받지 못함, 건너뜀");
   await page.close();
 }
 

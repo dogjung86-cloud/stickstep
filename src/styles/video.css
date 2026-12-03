@@ -116,3 +116,9 @@
 
 /* 넓은 화면: 재생 화면도 화면 전체를 쓴다(가운데 한 단 규칙에 묶이지 않게) */
 html.wide #sc-video .vp-top { max-width: 760px; width: 100%; margin: 0 auto; }
+
+/* ---- 유료 첫 입장 확인 시트(.pug-, ui/paidUseGate.ts): 틀은 위 영상 걸음 시트(.vgs-)를 그대로 쓴다 ---- */
+.pug-ic { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--blue-tint, #E8F1FF); color: var(--blue, #3182F6); }
+.pug-ic svg { width: 20px; height: 20px; display: block; }
+.pug-p b { color: var(--ink); font-weight: 800; }
+.pug-link { display: block; width: max-content; margin: 2px auto 0; padding: 6px 10px; font-size: 12.5px; font-weight: 700; color: var(--n500); text-decoration: underline; text-underline-offset: 3px; }

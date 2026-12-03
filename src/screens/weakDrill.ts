@@ -65,6 +65,8 @@ function openWrongByLesson(): Map<string, number> {
 export interface WeakDrillOpts {
   onExit: () => void;
   onOpenLesson: (lessonId: string) => void;
+  /** 문제 뽑기는 유료 복습 기능이라 고른 소단원 과목의 이용 시작이다. 결제 뒤 처음이면 main.ts가 먼저 묻고 proceed를 부른다. */
+  onPaidUse?: (lessonIds: string[], proceed: () => void) => void;
 }
 
 export function weakDrillScreen(opts: WeakDrillOpts): Screen {
@@ -271,7 +273,10 @@ export function weakDrillScreen(opts: WeakDrillOpts): Screen {
         return;
       }
       const n = Math.min(count, poolCountOfSel());
-      setCTA(`문제 ${n}개 뽑기`, n > 0, () => startDrill(n));
+      setCTA(`문제 ${n}개 뽑기`, n > 0, () => {
+        if (opts.onPaidUse) opts.onPaidUse([...sel], () => startDrill(n));
+        else startDrill(n);
+      });
     };
 
     const shown = UNITS.filter((du) => du.subject === subj && du.grade === pickGrade);
