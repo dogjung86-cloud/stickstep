@@ -81,7 +81,8 @@ const store = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("sci
   const bodyText = await page.evaluate(() => document.querySelector("#sc-paywall")?.textContent ?? "");
   check(!bodyText.includes("기간 제한 없"), "'기간 제한 없음' 계열 문구 0(PG 신고 기간과 불일치 금지)");
   check(!bodyText.includes("평생"), "'평생' 워딩 0(기존 가드 유지)");
-  check(bodyText.includes("제공기간 12개월+무상 연장"), "신뢰 칩·영수증에 12개월+무상 연장");
+  // 2026-12-03: 제공기간 표기는 칩과 영수증 줄에서 빼고 파인프린트(위 두 검사)와 주문 확인 시트에만 둔다(사용자 결정).
+  check(bodyText.includes("정기 결제 및 추가 결제 없음") && bodyText.includes("소장용"), "신뢰 칩: 소장용, 정기 결제 및 추가 결제 없음");
   const hash1 = await page.evaluate(() => location.hash);
   check(hash1 === "#/pricing", `주소창 해시 유지(${hash1})`);
   const st1 = await store(page);
