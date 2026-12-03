@@ -61,7 +61,7 @@ import { getState, completeLesson, setOnboarding, setViewSubject, setViewGrade, 
 import { splashScreen } from "./screens/splash";
 import { subjectScreen } from "./screens/subject";
 import { loginScreen } from "./screens/login";
-import { notebookScreen } from "./screens/notebook";
+import { notebookScreen, tidyStaleWrongNotes } from "./screens/notebook";
 import { homeScreen } from "./screens/home";
 import { doneScreen } from "./screens/done";
 import { reviewScreen } from "./screens/review";
@@ -675,6 +675,10 @@ function showSplash(instant = false): void {
   };
   nav.reset(splash);
 }
+
+// 옛 문제 오답 정리(2026-12-03): 평가 재출제나 레슨 문제 교체로 원본이 사라진 오답을 켤 때 한 번 치운다.
+// 복습 탭과 홈의 "오답 N문제" 숫자가 풀 수 없는 문제까지 세지 않게 하려는 것이다. 로그인으로 서버 기록이 합쳐진 뒤의 것은 오답노트를 열 때 다시 본다.
+tidyStaleWrongNotes();
 
 // 토스 결제창 복귀 접수 — 반드시 부팅 라우팅·initAuth보다 먼저(failUrl의 ?code=…를 OAuth 코드
 // 교환이 오인하지 않게 주소를 즉시 청소한다). 승인 실행은 아래 resumePaymentConfirm이 맡는다.

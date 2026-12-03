@@ -244,7 +244,7 @@ export function homeScreen(
     const open = wrongNoteCount().open;
     const byUnit = new Map<string, number>();
     for (const w of Object.values(st.wrongNotes)) {
-      if (w.overcome) continue;
+      if (w.overcome || w.gone) continue;
       const f = findLesson(w.lessonId);
       if (f) byUnit.set(f.unit.id, (byUnit.get(f.unit.id) ?? 0) + 1);
     }

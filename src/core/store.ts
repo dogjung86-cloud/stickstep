@@ -34,6 +34,10 @@ export interface WrongNote {
   wrongCount: number;
   overcome: boolean; // 다시 풀어 맞힘(또는 스스로 확인)
   ts: number; // 마지막 갱신 시각
+  // 지운 자리 표시(2026-12-03). 오답노트에서 지운 문제는 항목을 없애지 않고 내용을 비운 채 이 표시만 남긴다.
+  // 기기끼리 합칠 때(sync.ts mergeWrongNotes는 합집합에 더 최근 것 우선) 다른 기기에 남아 있던 같은 문제가 되살아나지 않게
+  // 하려는 것이다. 같은 문제를 나중에 또 틀리면 새 기록이 더 최근이라 다시 나타난다. 목록과 개수에서는 빠진다(wrongNoteList).
+  gone?: boolean;
 }
 
 /** 파츠 조합형 스틱맨 아바타(ui/stickParts) — 슬롯별 선택 인덱스. */
@@ -549,9 +553,42 @@ export function resetAll(): void {
 
 // ── 오답노트 ────────────────────────────────────────────────
 const WRONG_NOTE_CAP = 200; // 저장 상한 — 넘치면 극복한 것 → 오래된 것 순으로 정리
+const GONE_KEEP_MS = 180 * 24 * 3600 * 1000; // 지운 자리 표시를 두는 기간
+const GONE_CAP = 400; // 지운 자리 표시 상한
 
 export function wrongNoteList(): WrongNote[] {
-  return Object.values(state.wrongNotes ?? {});
+  return Object.values(state.wrongNotes ?? {}).filter((n) => !n.gone);
+}
+
+/** 오답노트에서 지운다(해결했든 아니든). 지운 자리 표시만 남기므로 다른 기기와 합쳐도 되살아나지 않는다. 지운 개수를 돌려준다. */
+export function removeWrongNotes(keys: string[]): number {
+  if (!state.wrongNotes) return 0;
+  const now = Date.now();
+  let n = 0;
+  for (const key of keys) {
+    const prev = state.wrongNotes[key];
+    if (!prev || prev.gone) continue;
+    state.wrongNotes[key] = {
+      key,
+      kind: prev.kind,
+      srcId: prev.srcId,
+      lessonId: prev.lessonId,
+      type: prev.type,
+      q: "",
+      answer: [],
+      hasFigure: false,
+      wrongCount: 0,
+      overcome: true,
+      ts: now,
+      gone: true,
+    };
+    n += 1;
+  }
+  if (n) {
+    capWrongNotes();
+    save();
+  }
+  return n;
 }
 
 export function wrongNoteCount(): { open: number; overcome: number } {
@@ -570,7 +607,7 @@ export function recordWrongNote(data: Omit<WrongNote, "wrongCount" | "overcome" 
   const prev = state.wrongNotes[data.key];
   state.wrongNotes[data.key] = {
     ...data,
-    wrongCount: (prev?.wrongCount ?? 0) + 1,
+    wrongCount: (prev && !prev.gone ? prev.wrongCount : 0) + 1, // 지웠던 문제를 또 틀리면 처음부터 다시 센다
     overcome: false,
     ts: Date.now(),
   };
@@ -581,7 +618,7 @@ export function recordWrongNote(data: Omit<WrongNote, "wrongCount" | "overcome" 
 /** 같은 문항을 다시 맞혔을 때 — 노트가 있으면 극복 처리(없으면 조용히 무시). */
 export function resolveWrongNote(key: string): boolean {
   const n = state.wrongNotes?.[key];
-  if (!n || n.overcome) return false;
+  if (!n || n.gone || n.overcome) return false;
   n.overcome = true;
   n.ts = Date.now();
   save();
@@ -589,7 +626,13 @@ export function resolveWrongNote(key: string): boolean {
 }
 
 function capWrongNotes(): void {
-  const keys = Object.keys(state.wrongNotes);
+  // 지운 자리 표시는 반년이 지나면 치우고, 그래도 많으면 오래된 것부터 치운다(다른 기기가 그사이 한 번은 합쳤다고 본다).
+  const gone = Object.values(state.wrongNotes).filter((n) => n.gone).sort((a, b) => a.ts - b.ts);
+  const old = Date.now() - GONE_KEEP_MS;
+  gone.forEach((n, i) => {
+    if (n.ts < old || i < gone.length - GONE_CAP) delete state.wrongNotes[n.key];
+  });
+  const keys = Object.keys(state.wrongNotes).filter((k) => !state.wrongNotes[k].gone);
   if (keys.length <= WRONG_NOTE_CAP) return;
   const sorted = wrongNoteList().sort((a, b) => {
     if (a.overcome !== b.overcome) return a.overcome ? -1 : 1; // 극복한 것부터 정리

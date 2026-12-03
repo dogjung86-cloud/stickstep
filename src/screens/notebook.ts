@@ -11,11 +11,12 @@
 // 맞히면 해결(초록·해결한 문제 탭으로 이동), 또 틀리면 횟수 누적 + 해설 공개.
 // 그림 문항: 그림은 스냅샷에 없고(용량) 원본 콘텐츠에서 역추적해 그대로 보여준다.
 // 번호가 바뀌어도 발문이 같으면 찾고, 레슨 퀴즈는 보기와 정답이 같아도 찾는다(2026-12-03).
-// 끝내 못 찾으면(문제가 새로 바뀜) "그림 문제" 칩과 안내, "이 문제 정리하기" 단추로 물러난다.
+// 끝내 못 찾는 옛 문제(문제가 새로 바뀜)는 열 때 자동으로 정리한다(tidyStaleWrongNotes).
+// 정리 모드: 머리줄의 "정리"로 카드를 골라 지운다(해결했든 아니든). 지운 자리는 store에 표시만 남아 기기끼리 합쳐도 되살아나지 않는다.
 import { el } from "../core/dom";
 import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
-import { wrongNoteList, recordWrongNote, resolveWrongNote, getViewSubject, getViewGrade } from "../core/store";
+import { wrongNoteList, recordWrongNote, resolveWrongNote, removeWrongNotes, getViewSubject, getViewGrade } from "../core/store";
 import type { WrongNote } from "../core/store";
 import { CURRICULA_OF, SUBJECT_LABEL, GRADE_LABEL, findLesson, subjectOfUnit, gradeOfUnit } from "../content/curriculum";
 import type { SubjectId, GradeId } from "../content/curriculum";
@@ -94,6 +95,21 @@ function figureOf(n: WrongNote): { html: string; dark: boolean } | null {
   return step && typeof step.figure === "string" && step.figure ? { html: step.figure, dark: !!step.figureDark } : null;
 }
 
+/**
+ * 옛 문제 자동 정리(2026-12-03 사용자 결정): 평가를 다시 출제하거나 레슨 문제를 바꿔 원본이 사라진 오답은 오답노트에서 치운다.
+ * 원본 찾기(examItemOf, quizStepOf)가 끝내 못 찾은 것만 대상이다. 지운 자리 표시가 남아 다른 기기와 합쳐도 되살아나지 않는다.
+ * 앱을 켤 때(main.ts)와 오답노트를 열 때 부른다. 정리한 개수는 오답노트를 처음 열 때 한 번 알린다.
+ */
+let tidiedSinceNotice = 0;
+export function tidyStaleWrongNotes(): number {
+  // 개발 서버에서는 기본으로 꺼 둔다(검사와 화면 자료 스크립트가 지어낸 오답을 심어 쓰기 때문). 켜려면 sessionStorage "ss.nbtidy"="1".
+  if (import.meta.env.DEV && sessionStorage.getItem("ss.nbtidy") !== "1") return 0;
+  const stale = wrongNoteList().filter((n) => (n.kind === "exam" ? !examItemOf(n) : !quizStepOf(n)));
+  const n = removeWrongNotes(stale.map((x) => x.key));
+  tidiedSinceNotice += n;
+  return n;
+}
+
 export function notebookScreen(
   onClose: () => void,
   onOpenLesson?: (id: string) => void,
@@ -106,12 +122,17 @@ export function notebookScreen(
     haptic(HAPTIC.tap);
     onClose();
   });
+  // 정리 모드(2026-12-03 사용자 지시: 해결했든 아니든 너무 쌓이면 지울 수 있게). 머리줄 오른쪽 "정리"를 누르면 카드를 골라
+  // 지우는 모드가 된다. 과목, 학년, 탭, 종류, 단원 필터는 그대로 쓸 수 있어서 "해결한 문제 전부"나 "이 단원 전부"처럼 골라 지운다.
+  const editBtn = el("button", { class: "nb-edit", text: "정리" }) as HTMLButtonElement;
+  let tidy = false;
+  const picked = new Set<string>();
   const head = el(
     "div",
     { class: "obhead" },
     close,
     el("div", { class: "nb-htitle", text: "오답노트" }),
-    el("div", { style: "width:38px" }),
+    editBtn,
   );
 
   let snackTimer = 0;
@@ -135,6 +156,8 @@ export function notebookScreen(
     const notes = wrongNoteList();
 
     if (!notes.length) {
+      tidy = false;
+      paintTidy();
       body.appendChild(
         el(
           "div",
@@ -235,27 +258,6 @@ export function notebookScreen(
     }
     body.appendChild(tabs);
 
-    // 그림을 불러올 수 없는 옛 문제 묶음 안내(2026-12-03): 평가를 다시 출제하거나 레슨 문제를 바꾸면, 그전에 틀린 그림 문제는
-    // 원본이 사라져 풀 수 없게 된다. 하나씩 정리하지 않아도 되게 다시 풀 문제 탭 맨 위에서 한꺼번에 정리할 수 있다.
-    const figLostNotes = tab === "open" ? openAll.filter((n) => n.hasFigure && !figureOf(n)) : [];
-    if (figLostNotes.length) {
-      const tidyAll = el("button", { class: "nb-lostbar-btn", text: "한꺼번에 정리하기" });
-      tidyAll.addEventListener("click", () => {
-        haptic(HAPTIC.tap);
-        for (const n of figLostNotes) resolveWrongNote(n.key);
-        snack(`${figLostNotes.length}문제를 해결한 문제로 옮겼어요.`);
-        render();
-      });
-      body.appendChild(
-        el(
-          "div",
-          { class: "nb-lostbar" },
-          el("span", { class: "nb-lostbar-tx", text: `문제가 새로 바뀌면서 그림을 불러올 수 없는 옛 문제가 ${figLostNotes.length}개 있어요.` }),
-          tidyAll,
-        ),
-      );
-    }
-
     // ③ 단원 칩 — 현재 탭에 문제가 있는 단원만(커리큘럼 순, 중1 → 중2). 원문 소실분은 "지난 콘텐츠".
     //    단원이 하나뿐이면 고를 게 없으니 칩 행을 생략한다(전체 = 그 단원).
     const inTab = (n: WrongNote): boolean => (tab === "open" ? !n.overcome : n.overcome);
@@ -326,8 +328,61 @@ export function notebookScreen(
           : el("div", { class: "nb-libempty", text: "아직 해결한 문제가 없어요. 다시 풀어서 맞히면 여기에 모여요." }),
       );
     }
+    shownKeys = list.map((n) => n.key);
+    if (tidy && list.length) {
+      const allOn = shownKeys.every((k) => picked.has(k));
+      const all = el("button", { class: `nb-pickall ${allOn ? "on" : ""}` }, el("span", { class: "nb-pickdot", attrs: { "aria-hidden": "true" }, html: icon("check", 12) }), el("span", { text: `이 목록 전체 선택 (${list.length})` }));
+      all.addEventListener("click", () => {
+        haptic(HAPTIC.tap);
+        if (allOn) shownKeys.forEach((k) => picked.delete(k));
+        else shownKeys.forEach((k) => picked.add(k));
+        render();
+      });
+      body.appendChild(all);
+    }
     for (const n of list) body.appendChild(noteCard(n, unitSel === "all"));
+    paintTidy();
   }
+
+  // ---- 정리 모드의 아래 막대: 고른 개수와 지우기(두 번 눌러야 지워진다) ----
+  let shownKeys: string[] = [];
+  let armTimer = 0;
+  const delBtn = el("button", { class: "nb-delbtn" }) as HTMLButtonElement;
+  const tidyBar = el("div", { class: "nb-tidybar" }, el("div", { class: "nb-tidybar-note", text: "지운 문제는 되돌릴 수 없어요. 같은 문제를 또 틀리면 다시 모여요." }), delBtn);
+  function disarm(): void {
+    window.clearTimeout(armTimer);
+    delBtn.classList.remove("armed");
+  }
+  function paintTidy(): void {
+    elm.classList.toggle("nb-tidying", tidy);
+    editBtn.textContent = tidy ? "완료" : "정리";
+    editBtn.hidden = !tidy && wrongNoteList().length === 0;
+    if (!tidy) return;
+    disarm();
+    delBtn.disabled = picked.size === 0;
+    delBtn.textContent = picked.size ? `선택한 ${picked.size}문제 지우기` : "지울 문제를 골라 주세요";
+  }
+  delBtn.addEventListener("click", () => {
+    if (!picked.size) return;
+    haptic(HAPTIC.tap);
+    if (!delBtn.classList.contains("armed")) {
+      delBtn.classList.add("armed");
+      delBtn.textContent = `정말 지울까요? 한 번 더 누르면 ${picked.size}문제가 지워져요`;
+      armTimer = window.setTimeout(paintTidy, 3500);
+      return;
+    }
+    const n = removeWrongNotes([...picked]);
+    picked.clear();
+    tidy = wrongNoteList().length > 0 && tidy;
+    snack(`${n}문제를 지웠어요.`);
+    render();
+  });
+  editBtn.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    tidy = !tidy;
+    picked.clear();
+    render();
+  });
 
   function noteCard(n: WrongNote, withUnit: boolean): HTMLElement {
     const card = el("div", { class: `nb-card ${n.overcome ? "overcome" : ""}` });
@@ -357,33 +412,40 @@ export function notebookScreen(
         el("div", { class: `q-figure ${fig.dark ? "dark" : ""}` }, el("div", { class: "q-figure-art", html: fig.html })),
       );
     } else if (n.hasFigure) {
-      // 그림을 끝내 못 찾았다: 문제가 새로 바뀌어 원본이 사라진 경우다(평가 재출제, 레슨 문제 교체). 그림 없이는 풀 수 없다.
-      card.classList.add("figlost");
-      card.appendChild(
-        el("div", {
-          class: "nb-fignote",
-          text: lessonAlive
-            ? "문제가 새로 바뀌면서 이 문제의 그림을 불러올 수 없어요. 아래에서 레슨을 복습하거나 이 문제를 정리할 수 있어요."
-            : "문제가 새로 바뀌면서 이 문제의 그림을 불러올 수 없어요. 아래에서 이 문제를 정리할 수 있어요.",
-        }),
-      );
+      // 원본이 사라진 옛 문제는 열 때 자동으로 정리되므로(tidyStaleWrongNotes) 여기까지 오는 일은 드물다. 안내만 둔다.
+      card.appendChild(el("div", { class: "nb-fignote", text: "문제가 새로 바뀌면서 이 문제의 그림을 불러올 수 없어요." }));
     }
-    const figLost = n.hasFigure && !fig;
 
     const zone = el("div", { class: "nb-zone" });
     card.appendChild(zone);
 
-    if (!n.overcome && figLost) {
-      // 그림 없이 풀게 하지 않는다. 대신 "해결한 문제"로 옮겨 다시 풀 목록에서 치울 수 있게 한다(지우지는 않는다. 기기끼리 합칠 때 되살아나지 않게 해결 처리로 둔다).
-      const tidy = el("button", { class: "nb-ghost nb-tidy", text: "이 문제 정리하기" });
-      tidy.addEventListener("click", () => {
+    if (tidy) {
+      // 정리 모드: 카드를 눌러 고른다. 풀기 단추와 레슨 바로가기는 그리지 않는다.
+      card.classList.add("pick");
+      card.classList.toggle("on", picked.has(n.key));
+      card.setAttribute("role", "checkbox");
+      card.setAttribute("aria-checked", picked.has(n.key) ? "true" : "false");
+      card.tabIndex = 0;
+      card.prepend(el("span", { class: "nb-pickdot", attrs: { "aria-hidden": "true" }, html: icon("check", 12) }));
+      const toggle = (): void => {
         haptic(HAPTIC.tap);
-        resolveWrongNote(n.key);
-        snack("해결한 문제로 옮겼어요.");
-        render();
+        if (picked.has(n.key)) picked.delete(n.key);
+        else picked.add(n.key);
+        card.classList.toggle("on", picked.has(n.key));
+        card.setAttribute("aria-checked", picked.has(n.key) ? "true" : "false");
+        paintTidy();
+      };
+      card.addEventListener("click", toggle);
+      card.addEventListener("keydown", (e) => {
+        if (e.key === " " || e.key === "Enter") {
+          e.preventDefault();
+          toggle();
+        }
       });
-      zone.appendChild(tidy);
-    } else if (!n.overcome) {
+      return card;
+    }
+
+    if (!n.overcome) {
       const start = el("button", { class: "nb-retry", text: "다시 풀기" });
       start.addEventListener("click", () => {
         haptic(HAPTIC.tap);
@@ -597,7 +659,13 @@ export function notebookScreen(
     }
   }
 
+  const elm = el("section", { class: "screen nb-screen" }, head, body, tidyBar, snackEl);
+  tidyStaleWrongNotes();
   render();
-  const elm = el("section", { class: "screen" }, head, body, snackEl);
+  if (tidiedSinceNotice > 0) {
+    const n = tidiedSinceNotice;
+    tidiedSinceNotice = 0;
+    window.setTimeout(() => snack(`문제가 새로 바뀌어 옛 문제 ${n}개를 정리했어요.`), 500);
+  }
   return { el: elm };
 }
