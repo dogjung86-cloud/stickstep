@@ -16,7 +16,7 @@
   · 화면 자료 다시 만들기(개발 서버 필요, public/about/ 에 쓴다):
       PORT=<dev포트> node qa/shot-about-assets.mjs     대표 지도(map)·문제 해설(quiz)·개념 영상 재생 화면(video). 일부만: ONLY=map,video
       PORT=<dev포트> node qa/make-about-media.mjs      지도 걷기(walkmap)·단원 평가(exam, examdiag)·오답노트(notebook). 일부만: ONLY=walk
-    개념 영상을 새 단원에 올리면 "중1 과학 Ⅰ~Ⅳ단원 영상" 문구 세 곳(피처, 커리큘럼, FAQ)과 지도 그림(map, walkmap)을 함께 고친다.
+    개념 영상의 범위가 바뀌면 "중1 과학 전 단원 영상" 문구 세 곳(피처, 커리큘럼, FAQ)을 함께 고친다(2026-12-03: 중1 일곱 단원 28편 전부 공개, 중2는 아직).
   · 환불 카드와 FAQ의 "입장하면 환불이 불가능합니다" 안내는 앱의 유료 첫 입장 확인 시트(ui/paidUseGate.ts), refund.html 3절과 짝이다.
       PORT=<dev포트> node qa/make-about-labs.mjs       랩 조작 영상 여섯 편(lab-*.mp4와 표지 lab-*.webp)
   · 공유 그림(og-image.png)은 node qa/make-og.mjs.
@@ -334,7 +334,7 @@
         <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10.2 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg></div>
         <h3>3분 개념 영상으로 먼저 훑어요</h3>
         <p>소단원마다 3분 안팎의 개념 영상이 있어요. 손으로 그린 듯한 도해와 차분한 설명으로 핵심을 먼저 보고, 이어지는 레슨에서 직접 실험하며 확인해요. 영상은 정복 지도 위, 그 영상이 맡은 레슨 바로 앞에 놓여 있어서 순서대로 따라가기만 하면 돼요.</p>
-        <p class="feat-note">지금은 중1 과학 Ⅰ~Ⅳ단원 영상이 올라와 있고, 다음 단원도 차례로 열려요.</p>
+        <p class="feat-note">지금은 중1 과학 전 단원의 영상이 올라와 있고, 중2 과학도 차례로 열려요.</p>
       </div>
       <div class="media">
         <div class="phone vidphone"><img src="/about/video.webp" alt="개념 영상 재생 화면, 온도와 열평형 영상에서 입자 그림과 온도 그래프로 열평형을 설명하는 장면" width="640" height="1371" loading="lazy" /></div>
@@ -441,7 +441,7 @@
         </ul>
       </div>
     </div>
-    <p class="cur-note"><b>중3 과학</b>도 준비하고 있어요. 준비되는 대로 앱에서 열려요. 개념 영상은 중1 Ⅰ~Ⅳ단원부터 올라와 있고, 다음 단원도 차례로 열려요.</p>
+    <p class="cur-note"><b>중3 과학</b>도 준비하고 있어요. 준비되는 대로 앱에서 열려요. 개념 영상은 중1 과학 전 단원에 올라와 있고, 중2 과학도 차례로 열려요.</p>
   </div>
 </section>
 
@@ -523,7 +523,7 @@
     </details>
     <details>
       <summary>개념 영상은 어떻게 보나요?</summary>
-      <div class="a">정복 지도에서 영상 칸을 누르면 바로 재생돼요. 소단원마다 3분 안팎이고, 배속과 10초 앞뒤 이동을 쓸 수 있어요. 영상을 보고 나면 이어지는 레슨이 열리고, 이미 아는 내용이면 건너뛰고 레슨부터 시작해도 돼요. 지금은 중1 과학 Ⅰ~Ⅳ단원 영상이 올라와 있어요.</div>
+      <div class="a">정복 지도에서 영상 칸을 누르면 바로 재생돼요. 소단원마다 3분 안팎이고, 배속과 10초 앞뒤 이동을 쓸 수 있어요. 영상을 보고 나면 이어지는 레슨이 열리고, 이미 아는 내용이면 건너뛰고 레슨부터 시작해도 돼요. 지금은 중1 과학 전 단원의 영상이 올라와 있어요.</div>
     </details>
     <details>
       <summary>무료로 어디까지 쓸 수 있나요?</summary>
