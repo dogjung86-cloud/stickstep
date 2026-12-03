@@ -189,7 +189,7 @@ export function openSchoolRank(host: HTMLElement, opts: SchoolRankOpts): () => v
         el(
           "div",
           { class: "srk-opt" },
-          el("div", { class: "srk-opt-tx" }, el("b", { text: "순위에 내 이름 올리기" }), el("span", { text: b.me.hidden ? "지금은 내 이름이 순위에 보이지 않아요. 내 스텝은 학교 합계에 그대로 더해져요." : `같은 학교 친구에게 "${b.me.name}"(으)로 보여요.` })),
+          el("div", { class: "srk-opt-tx" }, el("b", { text: "순위에 내 이름 올리기" }), el("span", { text: b.me.hidden ? "지금은 내 이름이 학교 순위와 게임 랭킹에 보이지 않아요. 내 스텝은 학교 합계에 그대로 더해져요." : `학교 순위와 게임 랭킹에 "${b.me.name}"(으)로 보여요.` })),
           sw,
         ),
       );

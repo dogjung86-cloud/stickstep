@@ -94,3 +94,23 @@
 .srk-switch[disabled] { opacity: .6; }
 .srk-go { display: block; margin: 12px auto 0; }
 .srk-foot { margin-top: 12px; font-size: 12px; font-weight: 600; color: var(--n500); line-height: 1.5; text-align: center; word-break: keep-all; }
+
+/* ---- 게임 랭킹(ui/gameRank.ts, 접두 .grk-). 시트 껍데기와 줄 모양은 위 학교 랭킹(.srk-)을 그대로 쓴다 ---- */
+.grk-games { margin: 0 18px 8px; flex: none; overflow-x: auto; scrollbar-width: none; }
+.grk-games::-webkit-scrollbar { display: none; }
+.grk-games button { flex: none; white-space: nowrap; }
+/* 게임이 끝난 화면의 "랭킹 보기"(네 게임 공용, 흰 결과 카드 안) */
+.grk-link { display: flex; align-items: center; justify-content: center; gap: 6px; width: 100%; margin-top: 10px; padding: 9px 0 2px; border: 0; background: none; font: inherit; font-size: 13.5px; font-weight: 700; color: var(--n600); cursor: pointer; }
+.grk-link svg { width: 14px; height: 14px; display: block; color: #C98A00; }
+.grk-link:active { color: var(--n800); }
+/* 도전 탭 쉬는 시간 패널의 "게임 랭킹" 버튼(밤 패널 위) */
+.arc-rankbtn { display: flex; align-items: center; gap: 10px; width: 100%; margin: 12px 0 10px; padding: 10px 12px; border-radius: 14px; border: 1px solid rgba(255, 255, 255, .14); background: rgba(255, 255, 255, .07); color: #fff; text-align: left; cursor: pointer; transition: transform .12s var(--spring-soft), background .15s; }
+.arc-rankbtn:active { transform: scale(.98); background: rgba(255, 255, 255, .12); }
+.arc-rankbtn-ic { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: rgba(255, 209, 102, .16); color: #FFD166; }
+.arc-rankbtn-ic svg { width: 16px; height: 16px; display: block; }
+.arc-rankbtn-tx { flex: 1; min-width: 0; display: grid; gap: 1px; }
+.arc-rankbtn-tx b { font-size: 14.5px; font-weight: 800; }
+.arc-rankbtn-tx span { font-size: 12px; font-weight: 600; color: rgba(255, 255, 255, .62); }
+.arc-rankbtn-go { flex: none; color: rgba(255, 255, 255, .5); }
+.arc-rankbtn-go svg { width: 14px; height: 14px; display: block; }
+

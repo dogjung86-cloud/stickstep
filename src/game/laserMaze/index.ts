@@ -21,6 +21,7 @@
 import { el } from "../../core/dom";
 import { icon } from "../../core/icons";
 import { haptic, HAPTIC } from "../../core/haptics";
+import { gameRankLink, openGameRank } from "../../ui/gameRank";
 import { createLoop } from "../../core/anim";
 import { awardXp, bestScore, submitScore } from "../../core/store";
 import type { Screen } from "../../core/router";
@@ -96,6 +97,7 @@ export function laserMazeScreen(o: { onExit: () => void }): Screen {
   const ovTip = el("div", { class: "lzm-ov-tip", text: "" });
   const btnRetry = el("button", { class: "lzm-obtn primary", text: "다시 도전" });
   const btnQuit = el("button", { class: "lzm-obtn", text: "그만하기" });
+  const btnRank = gameRankLink(); // 게임 랭킹 시트(ui/gameRank.ts)를 연다
   const overLay = el(
     "div",
     { class: "lzm-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "기회 소진" } },
@@ -108,6 +110,7 @@ export function laserMazeScreen(o: { onExit: () => void }): Screen {
       ovBest,
       ovTip,
       el("div", { class: "lzm-ov-btns" }, btnRetry, btnQuit),
+      btnRank,
     ),
   );
   const stage = el("div", { class: "lzm-stage" }, cv, hud, helper, toast, banner, overLay);
@@ -490,6 +493,10 @@ export function laserMazeScreen(o: { onExit: () => void }): Screen {
   btnRetry.addEventListener("click", () => {
     audioBoot();
     retryStage();
+  });
+  btnRank.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    openGameRank(host, { game: LASER_MAZE_ID, from: btnRank });
   });
   btnQuit.addEventListener("click", () => {
     haptic(HAPTIC.tap);

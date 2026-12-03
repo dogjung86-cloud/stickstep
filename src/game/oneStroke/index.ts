@@ -16,6 +16,7 @@
 import { el } from "../../core/dom";
 import { icon } from "../../core/icons";
 import { haptic, HAPTIC } from "../../core/haptics";
+import { gameRankLink, openGameRank } from "../../ui/gameRank";
 import { createLoop } from "../../core/anim";
 import { awardXp, bestScore, submitScore } from "../../core/store";
 import type { Screen } from "../../core/router";
@@ -100,6 +101,7 @@ export function oneStrokeScreen(o: { onExit: () => void }): Screen {
   const ovTip = el("div", { class: "ost-ov-tip", text: "" });
   const btnRetry = el("button", { class: "ost-obtn primary", text: "다시 도전" });
   const btnQuit = el("button", { class: "ost-obtn", text: "그만하기" });
+  const btnRank = gameRankLink(); // 게임 랭킹 시트(ui/gameRank.ts)를 연다
   const overLay = el(
     "div",
     { class: "ost-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "기회 소진" } },
@@ -112,6 +114,7 @@ export function oneStrokeScreen(o: { onExit: () => void }): Screen {
       ovBest,
       ovTip,
       el("div", { class: "ost-ov-btns" }, btnRetry, btnQuit),
+      btnRank,
     ),
   );
   const stage = el("div", { class: "ost-stage" }, cv, hud, helper, toast, banner, overLay);
@@ -527,6 +530,10 @@ export function oneStrokeScreen(o: { onExit: () => void }): Screen {
   btnRetry.addEventListener("click", () => {
     audioBoot();
     retryStage();
+  });
+  btnRank.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    openGameRank(host, { game: ONE_STROKE_ID, from: btnRank });
   });
   btnQuit.addEventListener("click", () => {
     haptic(HAPTIC.tap);

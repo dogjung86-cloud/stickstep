@@ -9,6 +9,7 @@
 import { el } from "../../core/dom";
 import { icon } from "../../core/icons";
 import { haptic, HAPTIC } from "../../core/haptics";
+import { gameRankLink, openGameRank } from "../../ui/gameRank";
 import { createLoop } from "../../core/anim";
 import { awardXp, bestScore, submitScore } from "../../core/store";
 import type { Screen } from "../../core/router";
@@ -119,6 +120,7 @@ export function cosmoScreen(o: { onExit: () => void }): Screen {
   const ovNew = el("div", { class: "cmx-ov-new", html: `${icon("star", 13)}<span></span>` });
   const btnRetry = el("button", { class: "cmx-abtn primary", text: "다시 도전" });
   const btnQuit = el("button", { class: "cmx-abtn", text: "그만하기" });
+  const btnRank = gameRankLink(); // 게임 랭킹 시트(ui/gameRank.ts)를 연다
   const overCard = el(
     "div",
     { class: "cmx-card" },
@@ -129,6 +131,7 @@ export function cosmoScreen(o: { onExit: () => void }): Screen {
     ovMax,
     ovNew,
     el("div", { class: "cmx-ov-btns" }, btnRetry, btnQuit),
+    btnRank,
   );
   const overLay = el("div", { class: "cmx-over", attrs: { role: "dialog", "aria-modal": "true", "aria-label": "게임 오버" } }, overCard);
 
@@ -408,6 +411,10 @@ export function cosmoScreen(o: { onExit: () => void }): Screen {
   });
 
   btnRetry.addEventListener("click", retry);
+  btnRank.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    openGameRank(host, { game: COSMO_ID, from: btnRank });
+  });
   btnQuit.addEventListener("click", () => exit());
   xbtn.addEventListener("click", () => exit());
   sndBtn.addEventListener("click", () => {

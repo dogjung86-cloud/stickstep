@@ -20,7 +20,10 @@
 // 순서: ① 페이월 게이트(비프리미엄 → main.ts가 페이월) ② 상한 확인 ③ 입장료 차감 ④ 판수 기록 —
 // 요금을 게이트·상한보다 먼저 걷으면 못 들어갈 유저의 스텝을 훔치게 되니 순서를 바꾸지 말 것.
 // **학교 랭킹(2026-11-14 사용자 확정)**: 랭킹 카드가 학교 랭킹 시트(ui/schoolRank.ts)를 연다. 학교별 누적 스텝
-// 합계 순위와 우리 학교 안의 순위다. 게임 점수 랭킹은 여전히 서버 검증 채점이 선행 조건이라 없다.
+// 합계 순위와 우리 학교 안의 순위다.
+// **게임 랭킹(2026-12-03 사용자 지시)**: 쉬는 시간 패널의 "게임 랭킹" 버튼과 네 게임의 끝난 화면("랭킹 보기")이 게임 랭킹
+// 시트(ui/gameRank.ts)를 연다. 게임마다 최고 기록 순위이고 "전체"와 "우리 학교" 두 쪽이다. 점수는 기기가 보고하는 값이라
+// 서버가 상한을 넘는 기록만 걸러 낸다(서버 검증 채점은 아니다. core/gameRank.ts).
 
 import { el } from "../core/dom";
 import { gameIcon, icon } from "../core/icons";
@@ -28,6 +31,7 @@ import { haptic, HAPTIC } from "../core/haptics";
 import { bestScore, getState, spendXp, isPremium, isReviewMode } from "../core/store";
 import { gnav, type GnavKey } from "../ui/gnav";
 import { openSchoolRank } from "../ui/schoolRank";
+import { openGameRank } from "../ui/gameRank";
 import type { Screen } from "../core/router";
 
 /** 게임 1회 입장 스텝 — 레슨 한 번(약 100~160스텝)으로 5~8판 놀 수 있는 수준. */
@@ -163,6 +167,15 @@ export function challengeScreen(o: {
       : `오늘 쉬는 시간은 끝났어요. 내일 다시 열려요!`,
   });
 
+  // 게임 랭킹 버튼(2026-12-03): 게임마다 최고 기록으로 겨루는 순위 시트를 연다(전체와 우리 학교, 게임은 시트 안에서 고른다).
+  const gameRankBtn = el(
+    "button",
+    { class: "arc-rankbtn", attrs: { type: "button", "aria-haspopup": "dialog" } },
+    el("span", { class: "arc-rankbtn-ic", html: icon("trophy", 15) }),
+    el("span", { class: "arc-rankbtn-tx" }, el("b", { text: "게임 랭킹" }), el("span", { text: "내 최고 기록은 몇 위일까?" })),
+    el("span", { class: "arc-rankbtn-go", html: icon("chevron", 14) }),
+  );
+
   const gameGrid = el(
     "div",
     { class: "arc-grid", attrs: { "aria-label": "미니게임" } },
@@ -208,11 +221,15 @@ export function challengeScreen(o: {
         "div",
         { class: "pad" },
         rankCard,
-        el("div", { class: "arc-panel" }, playHead, playNote, gameGrid),
+        el("div", { class: "arc-panel" }, playHead, playNote, gameRankBtn, gameGrid),
       ),
     ),
     gnav("challenge", o.onTab),
   );
+  gameRankBtn.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    openGameRank(elm, { game: "cosmo", pickGame: true, onNeedSchool: () => o.onTab("my"), from: gameRankBtn });
+  });
   rankCard.addEventListener("click", () => {
     haptic(HAPTIC.tap);
     openSchoolRank(elm, { onNeedSchool: () => o.onTab("my"), from: rankCard });
