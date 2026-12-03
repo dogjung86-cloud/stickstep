@@ -11,7 +11,7 @@ import { refreshWide } from "../core/wide";
 import { el } from "../core/dom";
 import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
-import { getState, currentStreak, setNickname, setSchool, isWideOff, setWideOff, isPremium } from "../core/store";
+import { getState, currentStreak, setNickname, setSchool, isWideOff, setWideOff, isPremium, hasSubjectChoice } from "../core/store";
 import { onAuthChange, currentUser, pushNickname, signOut } from "../core/auth";
 import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS } from "../core/purchase";
 import { SCHOOL_KINDS, SCHOOL_KIND_DEFAULT, SCHOOL_QUERY_MIN, SCHOOL_QUERY_MAX, cleanSchoolQuery, pushSchool, schoolAllowed, searchSchools, type School } from "../core/school";
@@ -437,10 +437,13 @@ export function myScreen(o: {
   // 과목 목록이 없는 구버전 구매자·운영 계정은 현재 판매 과목 전체를 표시해 빈 이용권처럼 보이지 않게 한다.
   function premiumSummary(): string {
     if (!isPremium()) return "";
+    const showAllSubjects = hasSubjectChoice();
     const ids = ownedPremiumSubjectIds();
     const groups = new Map<string, string[]>();
     for (const subject of SELLABLE_SUBJECTS) {
       if (!ids.includes(subject.id)) continue;
+      // 공개하지 않은 과목(수학)은 이용권 줄에도 적지 않는다(2026-12-03 사용자 지시. 검토 모드와 로컬 dev에서만 보인다).
+      if (!showAllSubjects && !subject.id.startsWith("sci-")) continue;
       const [grade, name] = subject.name.split(" ");
       if (!grade || !name) continue;
       groups.set(grade, [...(groups.get(grade) ?? []), name]);

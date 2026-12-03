@@ -34,7 +34,7 @@ import {
   won,
   type PlanId,
 } from "../core/purchase";
-import { canSeeAllSubjects } from "../core/store";
+import { hasSubjectChoice } from "../core/store";
 import { BRAND, BIZ_INFO } from "../core/brand";
 import type { Screen } from "../core/router";
 import { stepMarkSvg } from "../ui/stepMark";
@@ -114,7 +114,9 @@ export function paywallScreen(opts: {
   // ── 과목 선택 — 다중 선택(최소 1, 개수 제한 없음) ──
   // 과목 공개 게이트(2026-08-11) — 일반 사용자에게는 판매 목록도 과학 SKU만 보인다(수학은
   // 운영 계정·검토 모드·dev 전용). 카탈로그(core/purchase.ts SELLABLE_SUBJECTS)는 불변 — 노출만 거른다.
-  const sellable = canSeeAllSubjects() ? SELLABLE_SUBJECTS : SELLABLE_SUBJECTS.filter((s) => s.id.startsWith("sci-"));
+  // 2026-12-03 사용자 지시("수학은 감춰놔야지"): 운영 계정도 일반 사용자처럼 과학만 본다. 그전에는 운영 계정으로
+  // 로그인하면 수학 SKU가 "이용중"으로 함께 보였다. 수학이 보이는 것은 검토 모드와 로컬 dev뿐이다(과목 탭과 같은 조건).
+  const sellable = hasSubjectChoice() ? SELLABLE_SUBJECTS : SELLABLE_SUBJECTS.filter((s) => s.id.startsWith("sci-"));
   const owned = new Set(ownedPremiumSubjectIds());
   const firstAvailable =
     sellable.find((s) => s.id === opts.subjectId && !owned.has(s.id)) ?? sellable.find((s) => !owned.has(s.id));
