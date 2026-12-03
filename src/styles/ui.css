@@ -266,7 +266,7 @@
 .logo svg { color: #fff; }
 @keyframes logoIn { 0% { transform: scale(.6) rotate(-8deg); opacity: 0; } 100% { transform: none; opacity: 1; } }
 .wordmark { margin-top: 26px; font-size: 34px; font-weight: 800; letter-spacing: -.045em; animation: fadeUp .7s .15s var(--ease) both; }
-.tagline { margin-top: 10px; font-size: 16px; color: var(--sub); font-weight: 500; animation: fadeUp .7s .28s var(--ease) both; }
+.tagline { margin-top: 10px; font-size: 16px; color: var(--sub); font-weight: 500; animation: fadeUp .7s .28s var(--ease) both; text-align: center; word-break: keep-all; text-wrap: balance; } /* 문구는 285px 한 줄. 320px 폰에서만 두 줄로 고르게 접힌다 */
 .splash-note { margin-top: 18px; font-size: 12.5px; color: var(--faint); animation: fadeUp .7s .4s var(--ease) both; }
 
 /* 스플래시 플립북 — 놀이 컷은 카드 없이 자유롭게 타다다닥, 정착 컷에서 카드에 탁! 갇힌다(사용자 확정). */

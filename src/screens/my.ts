@@ -433,8 +433,8 @@ export function myScreen(o: {
     });
     return r;
   }
-  // 현재 결제 모델은 premium=true가 전 과목 권한이다. 새 DEV 구매는 선택 id를 함께 저장하고,
-  // 구버전 구매자·운영 계정은 현재 판매 과목 전체를 표시해 빈 이용권처럼 보이지 않게 한다.
+  // 이용권은 과목별이고 잠금도 과목별로 판정한다(2026-12-03, core/purchase.ts hasPass). 구매는 고른 과목 id를 함께 저장하고,
+  // 과목 목록이 없는 구버전 구매자·운영 계정은 현재 판매 과목 전체를 표시해 빈 이용권처럼 보이지 않게 한다.
   function premiumSummary(): string {
     if (!isPremium()) return "";
     const ids = ownedPremiumSubjectIds();

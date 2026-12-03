@@ -10,7 +10,7 @@
 // 켜려면 sessionStorage "ss.paiduse"="1"(운영 번들에서는 늘 켜져 있다).
 import { getState, hasPaidPremium, isReviewMode, markPaidUse } from "./store";
 import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS, type SellableSubject } from "./purchase";
-import { gradeOfUnit, subjectOfUnit } from "../content/curriculum";
+import { passIdOfUnit } from "../content/curriculum";
 
 function gateOn(): boolean {
   if (!import.meta.env.DEV) return true;
@@ -21,13 +21,10 @@ function gateOn(): boolean {
   }
 }
 
-/** 단원이 속한 이용권 id("sci-g1"처럼 과목-학년). */
-export const subjectIdOfUnit = (unitId: string): string => `${subjectOfUnit(unitId)}-${gradeOfUnit(unitId)}`;
-
 /** 이 단원들의 유료 콘텐츠에 들어가기 전에 물어야 하는 이용권들(없으면 빈 배열 = 바로 들어간다). */
 export function paidUsePending(unitIds: string[]): SellableSubject[] {
   if (!gateOn() || !hasPaidPremium() || isReviewMode()) return [];
-  const want = new Set(unitIds.map(subjectIdOfUnit));
+  const want = new Set(unitIds.map(passIdOfUnit)); // 잠금 판정과 같은 이용권 id(content/curriculum.ts)
   const owned = new Set(ownedPremiumSubjectIds());
   const seen = getState().paidUse ?? {};
   return SELLABLE_SUBJECTS.filter((s) => want.has(s.id) && owned.has(s.id) && !seen[s.id]);

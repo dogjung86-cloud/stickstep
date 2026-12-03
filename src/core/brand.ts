@@ -3,7 +3,7 @@
 export const BRAND = {
   name: "스틱스텝",
   short: "스틱스텝",
-  tagline: "한 걸음씩 정복하는 중학교 과학",
+  tagline: "개념부터 실험까지, 한 스텝씩 배우는 중등 과학",
   note: "최신 개정 교육과정 반영",
 };
 
