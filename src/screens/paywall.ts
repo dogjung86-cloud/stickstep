@@ -66,7 +66,7 @@ export function paywallScreen(opts: {
   // 혜택 섹션(큰 줄 둘과 묶음 상자)은 없애고 가격 카드 아래 "이용권에 들어 있어요" 목록 하나로 합쳤다.
   // 순서도 히어로 → 과목 고르기 → 가격 카드 → 꼭 확인할 것 → 사업자 정보로 줄였다.
   const trust = (t: string): HTMLElement =>
-    el("li", { class: "pwx-chip" }, el("span", { class: "pwx-chip-ic", html: icon("check", 13) }), el("span", { text: t }));
+    el("li", { class: "pwx-chip" }, el("span", { text: t })); // 체크 아이콘은 뺐다(세 칩이 폰에서도 한 줄에 들어가게, 2026-12-03)
   const hero = el(
     "header",
     { class: "pwx-hero pwx-rise r1" },
@@ -78,11 +78,12 @@ export function paywallScreen(opts: {
     el("h1", { class: "pwx-h1", html: "문제집 반의반 값으로,<br>한 학년 과학을 통째로" }),
     // 제공기간 칩(2026-08-14 토스PG 심사 대응): "기간 제한 없음" 계열 문구는 PG 신고 제공기간
     // (12개월)과 불일치로 읽혀 심사 반려 사유가 된다 — 소장 = 12개월 보장 + 무상 연장으로 표기.
-    // 칩 문구(2026-12-03 사용자 지정): "소장용", "정기 결제 및 추가 결제 없음", "이용 전이면 7일 내 환불". 제공기간 칩은 뺐다.
-    // 가격 아래 줄(pernote)에 있던 "추가 결제 없음"을 칩으로 올리고 그 줄은 없앴다(같은 말이 두 번 나오지 않게).
+    // 칩 문구(2026-12-03 사용자 지정, 같은 날 최종): "소장용", "월 정기 결제 없음", "이용 전이면 7일 내 환불". 제공기간 칩은 뺐다.
+    // 세 칩은 폰에서도 한 줄에 들어가야 한다(사용자 지시). 글자 크기와 옆 여백이 히어로 너비를 따라 줄어든다(paywall.css .pwx-chip).
+    // 문구를 늘리면 한 줄이 깨지니 320, 360, 375 너비에서 다시 잰다. 가격 아래 줄(pernote)은 없앴다.
     // 제공기간(12개월과 무상 연장) 표기는 아래 확인 사항과 주문 확인 시트 두 곳이 진다(사용자 확인. qa/e2e-route가 본다).
     // "이용 7일 전까지"처럼 쓰면 뜻이 달라진다: 기준은 결제 후 7일 이내이면서 이용을 시작하기 전이다.
-    el("ul", { class: "pwx-chips" }, trust("소장용"), trust("정기 결제 및 추가 결제 없음"), trust("이용 전이면 7일 내 환불")),
+    el("ul", { class: "pwx-chips" }, trust("소장용"), trust("월 정기 결제 없음"), trust("이용 전이면 7일 내 환불")),
   );
 
   // ── 과목 선택 — 다중 선택(최소 1, 개수 제한 없음) ──
@@ -186,6 +187,8 @@ export function paywallScreen(opts: {
 
   // ── 가격 카드: 영수증처럼 — 얼마를, 몇 번, 무엇에 내는지 한눈에 ──
   const pname = el("span", { class: "pwx-pname" });
+  // 이름 옆 배지: 소장이면 "소장용", 30일 패스면 "30일 이용"(2026-12-03 사용자 지시로 "1회 결제"에서 바꿈). refresh()가 채운다.
+  const badge = el("span", { class: "pwx-badge", text: "소장용" });
   const strike = el("del", { class: "pwx-strike" }); // 얼리버드 정가 취소선(정가 = priceOf 사다리)
   const amount = el("span", { class: "pwx-amount" });
   const pernote = el("div", { class: "pwx-pernote" });
@@ -199,7 +202,7 @@ export function paywallScreen(opts: {
     el(
       "div",
       { class: "pwx-cmain" },
-      el("div", { class: "pwx-prow" }, pname, el("span", { class: "pwx-badge", text: "1회 결제" })),
+      el("div", { class: "pwx-prow" }, pname, badge),
       // "한 번만 내요"는 뺐다(2026-12-03 사용자 지시. 위의 "1회 결제" 배지와 칩이 같은 말을 한다). 대신 취소선 정가를 키웠다.
       el("div", { class: "pwx-arow" }, strike, amount),
       pernote,
@@ -423,6 +426,7 @@ export function paywallScreen(opts: {
     count.textContent = n > 0 ? `${n}과목 선택` : "전체 이용 중";
     if (n === 0) {
       pname.textContent = "모든 과목을 이용 중이에요";
+      badge.style.display = "none";
       strike.style.display = "none";
       amount.textContent = "";
       pernote.textContent = "구매한 과목은 다시 결제되지 않아요.";
@@ -449,8 +453,17 @@ export function paywallScreen(opts: {
             ? `담을수록 과목당 가격이 내려가요 · 3과목부터는 과목당 ${won(PER_SUBJECT_FLOOR)}`
             : "담을수록 과목당 가격이 내려가요 · 함께 담으면 묶음 할인";
 
-    const label = plan === "pass30" ? "30일 패스" : "소장";
-    pname.textContent = n === 1 ? `${firstName} ${label}` : `선택한 ${n}과목 ${label}`;
+    // 이름 줄(2026-12-03 사용자 지시): 소장은 과목 이름만("중1 과학"), 여럿이면 "2과목 선택". 소장이라는 말은 옆 배지가 한다.
+    pname.textContent =
+      plan === "pass30"
+        ? n === 1
+          ? `${firstName} 30일 패스`
+          : `선택한 ${n}과목 30일 패스`
+        : n === 1
+          ? firstName
+          : `${n}과목 선택`;
+    badge.textContent = plan === "pass30" ? "30일 이용" : "소장용";
+    badge.style.display = "";
     amount.textContent = won(total);
     strike.style.display = eb ? "" : "none";
     strike.textContent = eb ? won(priceOf(n)) : "";

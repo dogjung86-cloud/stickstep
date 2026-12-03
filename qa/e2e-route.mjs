@@ -82,7 +82,10 @@ const store = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("sci
   check(!bodyText.includes("기간 제한 없"), "'기간 제한 없음' 계열 문구 0(PG 신고 기간과 불일치 금지)");
   check(!bodyText.includes("평생"), "'평생' 워딩 0(기존 가드 유지)");
   // 2026-12-03: 제공기간 표기는 칩과 영수증 줄에서 빼고 파인프린트(위 두 검사)와 주문 확인 시트에만 둔다(사용자 결정).
-  check(bodyText.includes("정기 결제 및 추가 결제 없음") && bodyText.includes("소장용"), "신뢰 칩: 소장용, 정기 결제 및 추가 결제 없음");
+  check(bodyText.includes("월 정기 결제 없음") && bodyText.includes("소장용"), "신뢰 칩: 소장용, 월 정기 결제 없음");
+  // 세 칩은 폰에서도 한 줄이다(사용자 지시): 같은 높이에 놓였는지 본다.
+  const chipTops = await page.evaluate(() => [...document.querySelectorAll("#sc-paywall .pwx-chip")].map((c) => Math.round(c.getBoundingClientRect().top)));
+  check(chipTops.length === 3 && new Set(chipTops).size === 1, `신뢰 칩 세 개가 한 줄(${chipTops.join(",")})`);
   const hash1 = await page.evaluate(() => location.hash);
   check(hash1 === "#/pricing", `주소창 해시 유지(${hash1})`);
   const st1 = await store(page);

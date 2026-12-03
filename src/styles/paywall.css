@@ -22,13 +22,16 @@
 /* h1은 한 줄 확정(2026-07-15) — 25px 두 줄 대신 22px 한 줄, 좁은 기기에서만 keep-all 줄바꿈 허용 */
 .pwx-h1 { margin: 0; font-size: 21px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; color: var(--n900); word-break: keep-all; }
 .pwx-lead { margin: 10px auto 0; max-width: 300px; font-size: 14px; line-height: 1.6; color: var(--n600); word-break: keep-all; }
-.pwx-chips { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
+/* 칩 세 개는 폰에서도 한 줄(2026-12-03 사용자 지시). 줄바꿈을 막고, 글자 크기와 옆 여백이 히어로 너비(cqw)를 따라 줄어든다.
+   375 폰에서 12px, 360에서 약 11.5px, 320에서 약 10px. cqw를 모르는 옛 브라우저는 앞의 고정값(11px, 8px)을 쓴다. */
+.pwx-hero { container-type: inline-size; }
+.pwx-chips { list-style: none; display: flex; justify-content: center; flex-wrap: nowrap; gap: 5px; margin: 12px 0 0; padding: 0; }
 .pwx-chip {
-  display: inline-flex; align-items: center; gap: 5px;
-  font-size: 12px; font-weight: 700; color: var(--n800);
-  background: var(--n0); border: 1px solid var(--n200); border-radius: 999px; padding: 6px 11px;
+  display: inline-flex; align-items: center; flex: none; white-space: nowrap;
+  font-size: 11px; font-size: clamp(9.5px, 3.6cqw, 12px); font-weight: 700; color: var(--n800);
+  background: var(--n0); border: 1px solid var(--n200); border-radius: 999px;
+  padding: 6px 8px; padding: 6px clamp(6px, 2.9cqw, 11px);
 }
-.pwx-chip-ic { display: grid; place-items: center; color: var(--blue); }
 
 /* ── 혜택: 핵심 2행 + 오답 케어 묶음 박스 ── */
 .pwx-bens { margin-bottom: 20px; }
