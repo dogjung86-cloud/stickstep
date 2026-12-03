@@ -94,6 +94,8 @@ export function splashScreen(o: { signedIn: boolean; instant?: boolean; onStart:
     { class: "splash-legal" },
     legalLink("about.html", "스틱스텝 소개", "about"),
     el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
+    legalLink("terms.html", "이용약관"),
+    el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
     legalLink("privacy.html", "개인정보처리방침"),
     el("span", { class: "splash-legal-sep", text: "·", attrs: { "aria-hidden": "true" } }),
     legalLink("refund.html", "환불 정책"),

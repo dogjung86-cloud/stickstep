@@ -18,7 +18,7 @@ export type AppRoute =
   | { k: "grade"; g: "g1" | "g2" }
   | { k: "login" }
   | { k: "pricing" }
-  | { k: "policy"; file: "refund.html" | "privacy.html" };
+  | { k: "policy"; file: "refund.html" | "privacy.html" | "terms.html" };
 
 const TABS: readonly string[] = ["home", "subjects", "review", "challenge", "my"];
 const SUBJECTS: readonly string[] = ["sci", "math", "soc", "his"];
@@ -35,6 +35,7 @@ export function parseRoute(hash: string): AppRoute | null {
   if (a === "pricing" || a === "premium") return { k: "pricing" };
   if (a === "refund") return { k: "policy", file: "refund.html" };
   if (a === "privacy") return { k: "policy", file: "privacy.html" };
+  if (a === "terms") return { k: "policy", file: "terms.html" };
   return null;
 }
 

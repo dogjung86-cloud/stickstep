@@ -62,6 +62,9 @@ export function paywallScreen(opts: {
   const head = el("div", { class: "obhead" }, close, el("div", {}), el("div", { style: "width:38px" }));
 
   // ── 히어로: 문제집 앵커가 헤드라인 — "왜 이 가격이 싼가"를 비교 대상으로 못 박는다 ──
+  // 간결판(2026-12-03 사용자 지시 "더 깔끔하고 간결하게"): 소개문을 빼고 마크, 제목, 신뢰 칩만 둔다.
+  // 혜택 섹션(큰 줄 둘과 묶음 상자)은 없애고 가격 카드 아래 "이용권에 들어 있어요" 목록 하나로 합쳤다.
+  // 순서도 히어로 → 과목 고르기 → 가격 카드 → 꼭 확인할 것 → 사업자 정보로 줄였다.
   const trust = (t: string): HTMLElement =>
     el("li", { class: "pwx-chip" }, el("span", { class: "pwx-chip-ic", html: icon("check", 13) }), el("span", { text: t }));
   const hero = el(
@@ -70,45 +73,9 @@ export function paywallScreen(opts: {
     el("div", { class: "pwx-markwrap", html: stepMarkSvg("pwx") }),
     el("div", { class: "pw-title pwx-eyebrow", text: `${BRAND.name} 프리미엄` }),
     el("h1", { class: "pwx-h1", text: "문제집 한 권 값으로, 과목을 통째로" }), // 한 줄 확정(2026-07-27 v4)
-    el("div", {
-      // 주의: .pwx-sub는 과목 선택 버튼이 선점 — 히어로 소개문은 pwx-lead.
-      // 소개문은 고정 문구(v4 재확정 2026-07-27) — 진입 맥락(opts.sub·lessonTitle)으로 바꾸지 않는다.
-      // "기간 제한"은 여기서 말하지 않는다(30일 패스와 충돌) — 기간 언어는 플랜 카드·영수증 몫.
-      class: "pwx-lead",
-      text: "선택한 과목의 모든 프리미엄 레슨과 평가를 열어요. 구독이 아니라서 매달 나가는 돈이 없어요.",
-    }),
     // 제공기간 칩(2026-08-14 토스PG 심사 대응): "기간 제한 없음" 계열 문구는 PG 신고 제공기간
     // (12개월)과 불일치로 읽혀 심사 반려 사유가 된다 — 소장 = 12개월 보장 + 무상 연장으로 표기.
     el("ul", { class: "pwx-chips" }, trust("제공기간 12개월+무상 연장"), trust("자동결제 없음"), trust("이용 전 7일 환불")),
-  );
-
-  // ── 혜택: 핵심 2개는 크게, 오답 케어 2개는 묶어서 조용하게 ──
-  const benefit = (ic: string, tone: string, t: string, s: string): HTMLElement =>
-    el(
-      "div",
-      { class: "pwx-ben" },
-      el("div", { class: `pwx-bico ${tone}`, html: icon(ic, 21) }),
-      el("div", {}, el("h3", { class: "pwx-bt", text: t }), el("p", { class: "pwx-bs", text: s })),
-    );
-  const mini = (t: string, em: string): HTMLElement =>
-    el(
-      "div",
-      { class: "pwx-mini" },
-      el("span", { class: "pwx-mini-ic", html: icon("check", 15) }),
-      el("span", {}, el("span", { text: t }), el("em", { text: ` · ${em}` })),
-    );
-  const bens = el(
-    "section",
-    { class: "pwx-bens pwx-rise r2", attrs: { "aria-label": "프리미엄 혜택" } },
-    benefit("flask", "gold", "모든 랩·시뮬레이션 무제한", "전 단원의 프리미엄 레슨이 전부 열려요."),
-    benefit("trophy", "blue", "단원 평가 무제한 재응시", "실전 문제 세트를 몇 번이든 다시 풀어요."),
-    el(
-      "div",
-      { class: "pwx-minibox" },
-      el("div", { class: "pwx-minilabel", text: "틀린 문제까지 챙겨요" }),
-      mini("오답노트 자동 정리", "해결할 때까지 복습"),
-      mini("취약 단원 맞춤 문제지", "많이 틀린 곳만 골라서"),
-    ),
   );
 
   // ── 과목 선택 — 다중 선택(최소 1, 개수 제한 없음) ──
@@ -167,7 +134,7 @@ export function paywallScreen(opts: {
   const hint = el("div", { class: "pwx-hint" }); // 플랜·얼리버드 상태를 따라가는 동적 안내 — refresh()가 채운다
   const subs = el(
     "section",
-    { class: "pwx-subjects pwx-rise r3", attrs: { "aria-label": "이용할 과목 고르기" } },
+    { class: "pwx-subjects pwx-rise r2", attrs: { "aria-label": "이용할 과목 고르기" } },
     el("div", { class: "pwx-shead" }, el("h2", { text: "이용할 과목 고르기" }), count),
     el("div", { class: "pwx-subs", attrs: { role: "group" } }, ...chips.map((c) => c.chip)),
     subjectMsg,
@@ -200,7 +167,7 @@ export function paywallScreen(opts: {
     ? null
     : el(
         "section",
-        { class: "pwx-plans pwx-rise r4", attrs: { "aria-label": "이용 방법 고르기" } },
+        { class: "pwx-plans pwx-rise r3", attrs: { "aria-label": "이용 방법 고르기" } },
         el("div", { class: "pwx-shead" }, el("h2", { text: "이용 방법 고르기" })),
         el(
           "div",
@@ -221,7 +188,7 @@ export function paywallScreen(opts: {
     el("div", { class: "pwx-inc" }, el("span", { class: "pwx-inc-ic", html: icon("check", 14) }), el("span", { html }));
   const card = el(
     "section",
-    { class: `pwx-card pwx-rise ${plans ? "r5" : "r4"}`, attrs: { "aria-label": "가격 안내" } },
+    { class: `pwx-card pwx-rise ${plans ? "r4" : "r3"}`, attrs: { "aria-label": "가격 안내" } },
     el(
       "div",
       { class: "pwx-cmain" },
@@ -233,9 +200,13 @@ export function paywallScreen(opts: {
     ),
     el(
       "div",
-      { class: "pwx-cinc" },
-      inc("<strong>새로운 콘텐츠가 추가되어도 모두 무료</strong> · 업데이트 비용 없음"),
-      inc("로그인하면 어느 기기에서나 이어서 이용해요"),
+      { class: "pwx-cinc", attrs: { "aria-label": "이용권에 들어 있는 것" } },
+      el("div", { class: "pwx-cinc-cap", text: "이용권에 들어 있어요" }),
+      inc("모든 레슨과 실험, 개념 영상"),
+      inc("단원 평가 무제한 재응시"),
+      inc("오답노트와 취약 단원 맞춤 문제지"),
+      inc("쉬는 시간 게임"),
+      inc("<strong>새로운 콘텐츠가 추가되어도 모두 무료</strong>"),
     ),
   );
 
@@ -248,22 +219,32 @@ export function paywallScreen(opts: {
   // 미성년자 줄은 간결판(사용자 확정 2026-07-15). 전상법 13조 2항 의무 고지 원문("법정대리인이
   // 동의하지 않으면 미성년자 본인 또는 법정대리인이 취소할 수 있다")은 결제 오픈 시 토스PG 결제
   // 단계·이용약관에 반드시 명문화한다(CLAUDE.md 미성년자 취소권 항목 참조 — 여기서 지운 게 아니라 이전).
-  const fine = el("div", {
-    class: "pwx-fine",
-    text:
-      "VAT 포함 가격 · 소장의 유료 서비스 제공기간은 결제일부터 12개월이고, 그 뒤에도 서비스가 " +
-      "제공되는 동안 추가 비용 없이 계속 이용할 수 있어요(무상 연장) · " +
-      "결제 후 7일 이내에는 이용을 시작하지 않은 과목을 전액 환불해 드려요. " +
-      "단, 이용을 시작한 과목은 환불이 불가능해요 (무료 레슨으로 먼저 체험해 보세요) · " +
-      "미성년자는 반드시 보호자의 동의를 얻어 결제해 주세요",
-  });
+  // 간결판(2026-12-03): 가운데 정렬 한 문단이던 것을 짧은 세 줄로 나눴다. 담는 내용은 그대로다
+  // (환불 불가 사전 고지, 제공기간 12개월과 무상 연장, 미성년자 보호자 동의, VAT 포함).
+  const fine = el(
+    "ul",
+    { class: "pwx-fine", attrs: { "aria-label": "결제 전에 꼭 확인해요" } },
+    el("li", {
+      html:
+        "결제 후 7일 이내에는 이용을 시작하지 않은 과목을 전액 환불해 드려요. " +
+        "<b>이용을 시작한 과목은 환불이 불가능해요.</b> 무료 레슨으로 먼저 체험해 보세요.",
+    }),
+    el("li", {
+      text:
+        "소장의 유료 서비스 제공기간은 결제일부터 12개월이고, 그 뒤에도 서비스가 제공되는 동안 " +
+        "추가 비용 없이 계속 이용할 수 있어요(무상 연장).",
+    }),
+    el("li", { text: "미성년자는 반드시 보호자의 동의를 얻어 결제해 주세요. 가격은 VAT 포함이에요." }),
+  );
   // 환불 정책 전문 링크 — 파인프린트 요약의 근거 문서(public/refund.html 정본). 페이월은 9곳에서
   // prop 없이 열리는 화면이라 인앱 정책 화면 배선 대신 정적 원본을 새 탭으로 연다.
-  const fineLink = el("a", {
-    class: "pwx-fine-link",
-    text: "환불 정책 전문 보기",
-    attrs: { href: `${base}refund.html`, target: "_blank", rel: "noopener" },
-  });
+  const fineLink = el(
+    "div",
+    { class: "pwx-fine-links" },
+    el("a", { class: "pwx-fine-link", text: "환불 정책", attrs: { href: `${base}refund.html`, target: "_blank", rel: "noopener" } }),
+    el("span", { attrs: { "aria-hidden": "true" }, text: "·" }),
+    el("a", { class: "pwx-fine-link", text: "이용약관", attrs: { href: `${base}terms.html`, target: "_blank", rel: "noopener" } }),
+  );
 
   // ── CTA → 주문 확인 시트(체크아웃) — 결제 직전 관문(2026-08-13 토스PG 연동과 세트) ──
   // 전상법 13조 2항 의무 고지 원문 + 보호자 동의·주문 확인 체크(pay-order가 orders.guardian_consent로
@@ -315,7 +296,8 @@ export function paywallScreen(opts: {
         class: "pwx-sheet-fine",
         text:
           "법정대리인이 동의하지 않은 미성년자의 결제는 미성년자 본인 또는 법정대리인이 취소할 수 있어요. " +
-          "결제는 토스페이먼츠 결제창에서 안전하게 진행되며, 이용을 시작하지 않은 과목은 7일 이내 전액 환불돼요.",
+          "결제는 토스페이먼츠 결제창에서 안전하게 진행되며, 이용을 시작하지 않은 과목은 7일 이내 전액 환불돼요. " +
+          "결제하면 이용약관과 환불 정책에 동의한 것으로 봐요.",
       }),
       msg,
       payBtn,
@@ -508,9 +490,9 @@ export function paywallScreen(opts: {
   const biz = el(
     "div",
     { class: "pwx-biz", attrs: { "aria-label": "사업자 정보" } },
-    ...BIZ_INFO.map((line) => el("div", { text: line })),
+    ...BIZ_INFO.map((line) => el("span", { text: line })),
   );
-  const body = el("div", { class: "scroll pad pwx-body" }, hero, bens, subs, plans, card, fine, fineLink, biz, helper);
+  const body = el("div", { class: "scroll pad pwx-body" }, hero, subs, plans, card, fine, fineLink, biz, helper);
   const footer = el("div", { class: "footer pwx-footer" }, cta, secure, restore);
   // id는 URL 해시 동기(main.ts syncHash — #/pricing)의 판별 근거.
   const elm = el("section", { class: "screen", attrs: { id: "sc-paywall" } }, head, body, footer);

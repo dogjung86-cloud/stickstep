@@ -9,8 +9,9 @@
    ───────────────────────────────────────────────────────────── */
 
 /* ── 히어로: 발자국 마크 + 결제 구조 헤드라인 ── */
-.pwx-hero { text-align: center; padding: 6px 0 20px; }
-.pwx-markwrap { width: 178px; height: 52px; margin: 0 auto 12px; }
+/* 간결판(2026-12-03 사용자 지시): 소개문과 혜택 섹션을 없애고 마크도 줄였다. 히어로 → 과목 → 가격 카드 → 확인 사항 */
+.pwx-hero { text-align: center; padding: 0 0 18px; }
+.pwx-markwrap { width: 136px; height: 40px; margin: 0 auto 8px; }
 .pwx-mark { width: 100%; height: 100%; display: block; }
 .pwx-fp { transform-box: fill-box; transform-origin: center; }
 .pwx-flag { transform-box: fill-box; transform-origin: left bottom; }
@@ -21,7 +22,7 @@
 /* h1은 한 줄 확정(2026-07-15) — 25px 두 줄 대신 22px 한 줄, 좁은 기기에서만 keep-all 줄바꿈 허용 */
 .pwx-h1 { margin: 0; font-size: 22px; font-weight: 800; line-height: 1.35; letter-spacing: -.02em; color: var(--n900); word-break: keep-all; }
 .pwx-lead { margin: 10px auto 0; max-width: 300px; font-size: 14px; line-height: 1.6; color: var(--n600); word-break: keep-all; }
-.pwx-chips { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 15px 0 0; padding: 0; }
+.pwx-chips { list-style: none; display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 12px 0 0; padding: 0; }
 .pwx-chip {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 12px; font-weight: 700; color: var(--n800);
@@ -70,7 +71,7 @@
 .pwx-sub.owned .pwx-dot { background: var(--n300); border-color: var(--n300); color: var(--n0); }
 .pwx-owned { margin-left: auto; padding: 3px 6px; border-radius: 999px; background: var(--gold-tint); color: var(--gold-deep); font-size: 10px; font-style: normal; font-weight: 800; white-space: nowrap; }
 .pwx-submsg { min-height: 18px; margin: 8px 2px 0; color: var(--gold-deep); font-size: 12px; font-weight: 700; line-height: 1.5; text-align: center; word-break: keep-all; }
-.pwx-hint { font-size: 12px; color: var(--n500); text-align: center; margin: 10px 0 18px; word-break: keep-all; }
+.pwx-hint { font-size: 12px; color: var(--n500); text-align: center; margin: 8px 0 14px; word-break: keep-all; }
 
 /* ── 이용 방법(플랜) 카드 — 30일 패스 vs 소장(추천). 얼리버드 동안은 섹션 자체가 없다 ── */
 .pwx-plans { margin-bottom: 18px; }
@@ -109,14 +110,19 @@
 .pwx-save { display: inline-flex; align-items: center; margin-top: 9px; padding: 4.5px 11px; border-radius: 999px; background: #E9F9F0; font-size: 12px; font-weight: 800; color: var(--green); }
 .pwx-up { margin-top: 9px; font-size: 12px; font-weight: 700; color: var(--gold-deep); word-break: keep-all; } /* 30일 패스 → 소장 업셀 한 줄 */
 .pwx-cinc { border-top: 1px dashed var(--n200); padding: 12px 17px 14px; background: var(--n50); }
+.pwx-cinc-cap { margin-bottom: 8px; font-size: 11.5px; font-weight: 800; letter-spacing: .04em; color: var(--n600); }
 .pwx-inc { display: flex; gap: 8px; align-items: flex-start; font-size: 12.5px; color: var(--n600); line-height: 1.5; word-break: keep-all; }
-.pwx-inc + .pwx-inc { margin-top: 7px; }
+.pwx-inc + .pwx-inc { margin-top: 6px; }
 .pwx-inc-ic { color: var(--blue); flex: none; display: grid; place-items: center; margin-top: 1px; }
 .pwx-inc strong { color: var(--n900); font-weight: 700; }
 
 /* ── 파인프린트 · CTA 보조 줄 ── */
-.pwx-fine { font-size: 11.5px; color: var(--n500); text-align: center; line-height: 1.7; padding: 4px 8px 0; word-break: keep-all; }
-.pwx-fine-link { display: block; width: fit-content; margin: 5px auto 0; font-size: 11.5px; font-weight: 700; color: var(--n500); text-decoration: underline; text-underline-offset: 2px; }
+.pwx-fine { list-style: none; margin: 14px 0 0; padding: 0 4px; display: grid; gap: 6px; font-size: 11.5px; color: var(--n500); line-height: 1.6; word-break: keep-all; }
+.pwx-fine li { position: relative; padding-left: 10px; }
+.pwx-fine li::before { content: ""; position: absolute; left: 0; top: .62em; width: 3px; height: 3px; border-radius: 50%; background: var(--n400); }
+.pwx-fine b { font-weight: 700; color: var(--n700, var(--n600)); }
+.pwx-fine-links { display: flex; align-items: center; gap: 8px; margin: 8px 4px 0; font-size: 11.5px; color: var(--n300); }
+.pwx-fine-link { font-size: 11.5px; font-weight: 700; color: var(--n500); text-decoration: underline; text-underline-offset: 2px; }
 .pwx-secure { display: flex; align-items: center; justify-content: center; gap: 5px; margin-top: 9px; font-size: 11.5px; font-weight: 600; color: var(--n500); }
 .pwx-secure-ic { display: grid; place-items: center; }
 
@@ -189,10 +195,11 @@
   background: none; font-size: 13.5px; font-weight: 700; color: var(--n500);
 }
 .pwx-sheet-biz { margin-top: 13px; padding-top: 11px; border-top: 1px solid var(--n100, var(--n200)); }
-.pwx-sheet-biz div, .pwx-biz div { font-size: 10.5px; line-height: 1.7; color: var(--n400); text-align: center; word-break: keep-all; }
+.pwx-sheet-biz div { font-size: 10.5px; line-height: 1.7; color: var(--n400); text-align: center; word-break: keep-all; }
 
-/* 페이월 본문 사업자 정보(결제 시점 표기 의무) — 파인프린트 아래 조용하게 */
-.pwx-biz { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--n150, var(--n200)); }
+/* 페이월 본문 사업자 정보(결제 시점 표기 의무): 파인프린트 아래 조용하게. 일곱 줄을 가운뎃점으로 이어 서너 줄로 줄였다(글자는 그대로) */
+.pwx-biz { margin: 12px 4px 0; padding-top: 10px; border-top: 1px solid var(--n150, var(--n200)); font-size: 10.5px; line-height: 1.7; color: var(--n400); word-break: keep-all; }
+.pwx-biz span + span::before { content: " · "; }
 
 /* ── 결제 복귀 전역 스낵(main.ts paySnack) — 화면 어디서든 부팅 직후 결과를 알린다 ── */
 .pay-snack {

@@ -30,6 +30,7 @@ export function myScreen(o: {
   onOpenPaywall: (onUnlocked?: () => void) => void;
   onOpenPolicy: () => void;
   onOpenRefund: () => void;
+  onOpenTerms: () => void;
 }): Screen {
   const st = getState();
   const lv = bootLevel(st.lifeXp);
@@ -500,6 +501,12 @@ export function myScreen(o: {
   });
 
   // ---- 하단 법적 고지 — 사업자 정보는 공개 스플래시로 옮긴다. 로그인 상태에선 로그아웃을 함께 둔다. ----
+  const termsBtn = el("button", { class: "legal-link", text: "이용약관" });
+  termsBtn.addEventListener("click", () => {
+    haptic(HAPTIC.tap);
+    o.onOpenTerms();
+  });
+  const termsSep = el("span", { class: "my-legal-sep", text: "·", attrs: { "aria-hidden": "true" } });
   const polBtn = el("button", { class: "legal-link", text: "개인정보처리방침" });
   polBtn.addEventListener("click", () => {
     haptic(HAPTIC.tap);
@@ -525,7 +532,7 @@ export function myScreen(o: {
       logoutBtn.disabled = false;
     });
   });
-  const legal = el("div", { class: "my-legal" }, polBtn, polSep, refundBtn, legalSep, logoutBtn);
+  const legal = el("div", { class: "my-legal" }, termsBtn, termsSep, polBtn, polSep, refundBtn, legalSep, logoutBtn);
 
   const elm = el(
     "section",

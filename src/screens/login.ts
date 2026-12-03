@@ -53,7 +53,7 @@ function accountHeroArt(): HTMLElement {
 
 export function loginScreen(
   onClose: () => void,
-  extras?: { onOpenNotebook?: () => void; onOpenPolicy?: () => void; onLoggedIn?: () => void },
+  extras?: { onOpenNotebook?: () => void; onOpenPolicy?: () => void; onOpenTerms?: () => void; onLoggedIn?: () => void },
 ): Screen {
   let offAuth: (() => void) | null = null;
   const unsub = (): void => {
@@ -122,6 +122,16 @@ export function loginScreen(
     b.addEventListener("click", () => {
       haptic(HAPTIC.tap);
       extras?.onOpenPolicy?.();
+    });
+    return b;
+  };
+
+  /** 이용약관 링크(밑줄 텍스트 버튼). 진입은 main.ts openTerms가 연결한다. */
+  const termsLink = (): HTMLElement => {
+    const b = el("button", { class: "legal-link", text: "이용약관" });
+    b.addEventListener("click", () => {
+      haptic(HAPTIC.tap);
+      extras?.onOpenTerms?.();
     });
     return b;
   };
@@ -268,6 +278,8 @@ export function loginScreen(
       "div",
       { class: "login-legal" },
       el("span", { text: "로그인하면 " }),
+      termsLink(),
+      el("span", { text: "과 " }),
       policyLink(),
       el("span", { text: "에 동의한 것으로 봐요." }),
       el("br", {}),

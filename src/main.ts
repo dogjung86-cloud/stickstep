@@ -179,6 +179,7 @@ function goTab(k: GnavKey): void {
           ),
         onOpenPolicy: openPolicy,
         onOpenRefund: openRefund,
+        onOpenTerms: openTerms,
       }),
     );
     // 비로그인 유저의 마이 탭 = 로그인 유도 창구(2026-07-20 사용자 확정) — 마이 화면 위에
@@ -274,7 +275,7 @@ function syncHash(): void {
   if (id === "sc-splash") writeHash("");
   else if (id === "sc-login") writeHash("login");
   else if (id === "sc-paywall") writeHash("pricing");
-  else if (id === "sc-policy") writeHash(top.dataset.policyFile === "refund.html" ? "refund" : "privacy");
+  else if (id === "sc-policy") writeHash(top.dataset.policyFile === "refund.html" ? "refund" : top.dataset.policyFile === "terms.html" ? "terms" : "privacy");
   else if (nav.depth === 1) writeHash(currentTab === "home" ? `subject/${getViewSubject()}` : currentTab);
   // 레슨·시험 등 그 외 화면은 주소를 바꾸지 않는다(마지막 주소 유지 — 계약 ③).
 }
@@ -306,6 +307,7 @@ function enterFromRoute(r: AppRoute): void {
       if (r.k === "login") openLogin();
       else if (r.k === "pricing") openPricing();
       else if (r.file === "refund.html") openRefund();
+      else if (r.file === "terms.html") openTerms();
       else openPolicy();
     }
   } finally {
@@ -507,6 +509,7 @@ function openLogin(afterLogin: "home" | "back" = "home"): void {
     loginScreen(() => nav.back(), {
       onOpenNotebook: openNotebook,
       onOpenPolicy: openPolicy,
+      onOpenTerms: openTerms,
       onLoggedIn: afterLogin === "back" ? () => nav.back() : resumeLearning,
     }),
   );
@@ -533,6 +536,11 @@ function openPolicy(): void {
  *  스플래시·페이월의 환불 링크는 정적 URL을 새 탭으로 직접 연다(policy.ts 헤더 주석 참조). */
 function openRefund(): void {
   nav.go(policyScreen(() => nav.back(), { file: "refund.html", title: "환불 정책" }));
+}
+
+/** 이용약관: 마이 탭 legal 행과 로그인 화면 동의 고지가 쓴다(원본: public/terms.html, 2026-12-03). */
+function openTerms(): void {
+  nav.go(policyScreen(() => nav.back(), { file: "terms.html", title: "이용약관" }));
 }
 
 // 보너스 미니게임은 도전 탭으로 이사(2026-07-12). 단열 디펜스는 폐기(2026-07-17 — minigame.ts 삭제),
@@ -657,7 +665,7 @@ function showSplash(instant = false): void {
         loginScreen(
           () => nav.back(),
           // 스플래시에서 로그인하면 메인 지도로 — X로 스플래시에 돌아가는 게 아니라(2026-08-15 사용자 확정)
-          { onOpenNotebook: openNotebook, onOpenPolicy: openPolicy, onLoggedIn: resumeLearning },
+          { onOpenNotebook: openNotebook, onOpenPolicy: openPolicy, onOpenTerms: openTerms, onLoggedIn: resumeLearning },
         ),
       ),
   });

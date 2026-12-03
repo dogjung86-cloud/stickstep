@@ -83,7 +83,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 - 라이브 키는 어떤 파일에도 커밋 금지(시크릿은 supabase secrets, 클라 키는 Vercel env). 세션(에이전트)은
   라이브 키 값을 다루지 않는다: 대시보드 입력은 사용자가 하고, 확인은 모드·접두로만 한다.
 - **결제 오픈 체크리스트**(전환과 함께 결정): ① 통신판매업 신고번호를 brand.ts BIZ_INFO + about.html 푸터에 추가 ✓(2026-11-10)
-  ② 얼리버드 개시면 purchase.ts EARLY_BIRD.active=true ③ 이용약관 명문화(환불은 refund.html 참조 연결)
+  ② 얼리버드 개시면 purchase.ts EARLY_BIRD.active=true ③ 이용약관 명문화(환불은 refund.html 참조 연결) ✓(2026-12-03 public/terms.html 초안, 12-10 적용. 법률 검토는 받지 않음)
   ④ 위 ⑥ 실카드 소액 결제·취소 1회 검증.
 
 ### 판매 스위치(2026-11-10 사용자 확정: 판매 개시는 아직, 시작하면 과학만)

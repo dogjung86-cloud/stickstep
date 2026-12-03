@@ -1,5 +1,5 @@
 // 정책 문서 공용 화면 — 원본 문서는 public/의 정적 HTML 단 하나씩(심사·고지 제출용 단독 URL 겸용):
-// 개인정보처리방침 privacy.html · 환불 정책 refund.html. 이 화면은 해당 파일의 #policy-body를
+// 개인정보처리방침 privacy.html · 환불 정책 refund.html · 이용약관 terms.html(2026-12-03). 이 화면은 해당 파일의 #policy-body를
 // fetch해 앱 스타일로 렌더한다 — 문서가 두 벌로 갈라지지 않게 한다(내용 수정은 public/*.html만).
 // 진입: 방침 = 마이 탭 legal 행 + 로그인 동의 고지(main.ts openPolicy), 환불 = 마이 탭(main.ts openRefund).
 // 스플래시·페이월의 환불 링크는 앱 화면 밖 사정(부팅 전·prop 9곳)으로 정적 URL을 새 탭으로 직접 연다.
@@ -9,7 +9,7 @@ import { haptic, HAPTIC } from "../core/haptics";
 import type { Screen } from "../core/router";
 
 export interface PolicyDocRef {
-  file: "privacy.html" | "refund.html";
+  file: "privacy.html" | "refund.html" | "terms.html";
   title: string;
 }
 
