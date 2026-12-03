@@ -4,9 +4,10 @@
 //    부채가 되고 소비자도 반신반의한다. 제공기간 표기(2026-08-14 토스PG 12개월 정책): 유료 제공기간
 //    = 결제일부터 12개월 + 이후 무상 연장 — "기간 제한 없음" 계열 문구 금지(refund.html 10절 정본).
 // ② 30일 시험 대비 패스(단건 4,900원/과목, 자동 연장 없음) — 월 정기결제는 기각(체리피킹 역선택+빌링 비용).
-// ③ 얼리버드(출시 기념 9,900원 균일)가 켜져 있으면 30일 패스를 숨기고 정가 취소선을 그린다
-//    (런칭 기간 SKU 단일화 — 정가 복귀 때 core/purchase.ts EARLY_BIRD.active만 끄면 패스가 함께 열린다).
-// 업셀 사다리 = "패스 세 번이면 소장 가격"(4,900×3 ≈ 14,900 — 영수증 카드가 문구로 노출).
+// ③ 초얼리버드(4,900원 균일, 2026-12-03부터 켬)가 켜져 있으면 플랜 카드를 숨기고 정가 취소선을 그린다.
+//    30일 패스는 따로 스위치(core/purchase.ts pass30Open, 지금 닫힘)가 있어, 닫혀 있는 동안은 정가 상태에서도
+//    소장만 보인다. 초얼리버드를 꺼도 패스가 저절로 나타나지 않는다.
+// 업셀 사다리 = "패스 세 번이면 소장 가격"(4,900×3 ≈ 옛 정가 14,900. 패스를 다시 열 때 가격과 함께 다시 맞춘다).
 // 가격·플랜은 core/purchase.ts(priceOfPlan · PASS30 · EARLY_BIRD)가 단일 진실 공급원.
 // 환불 문구는 v3 확정 유지(전자상거래법 17조 — 가분적 콘텐츠 조항 + 무료 레슨이 시험 사용 상품):
 // "이용을 시작하지 않은 과목만 7일 내 전액 환불". 전문은 public/refund.html 정본(파인프린트 아래 링크).
@@ -23,6 +24,7 @@ import {
   SELLABLE_SUBJECTS,
   PER_SUBJECT_FLOOR,
   PASS30,
+  pass30Open,
   EARLY_BIRD,
   earlyBirdActive,
   priceOf,
@@ -191,7 +193,8 @@ export function paywallScreen(opts: {
     planCards.push({ id, card });
     return card;
   };
-  const plans = eb
+  // 30일 패스가 닫혀 있으면(core/purchase.ts pass30Open, 2026-12-03) 고를 방법이 소장 하나뿐이라 이 섹션을 그리지 않는다.
+  const plans = eb || !pass30Open()
     ? null
     : el(
         "section",
@@ -216,7 +219,7 @@ export function paywallScreen(opts: {
     el("div", { class: "pwx-inc" }, el("span", { class: "pwx-inc-ic", html: icon("check", 14) }), el("span", { html }));
   const card = el(
     "section",
-    { class: `pwx-card pwx-rise ${eb ? "r4" : "r5"}`, attrs: { "aria-label": "가격 안내" } },
+    { class: `pwx-card pwx-rise ${plans ? "r5" : "r4"}`, attrs: { "aria-label": "가격 안내" } },
     el(
       "div",
       { class: "pwx-cmain" },
@@ -444,7 +447,7 @@ export function paywallScreen(opts: {
     // 과목 아래 안내 — 상태 우선순위: 얼리버드 균일가 → 패스 균일가 → 보유분 안내 → 묶음 사다리.
     // 노출 과목이 3종 미만이면(공개 게이트 — 과학 2종) 닿을 수 없는 "3과목부터" 문구를 뺀다.
     hint.textContent = eb
-      ? `지금은 출시 기념가 · 몇 과목을 담아도 과목당 ${won(EARLY_BIRD.perSubject)}`
+      ? `지금은 초얼리버드 할인가 · 몇 과목을 담아도 과목당 ${won(EARLY_BIRD.perSubject)}`
       : plan === "pass30"
         ? `30일 패스는 몇 과목이든 과목당 ${won(PASS30.price)} · 묶음 할인은 소장에 있어요`
         : owned.size > 0
@@ -468,13 +471,13 @@ export function paywallScreen(opts: {
           : `과목당 ${won(Math.round(total / n))} · 제공기간 12개월+무상 연장 · 추가 결제 없음`;
     // 절약 필: 얼리버드 = 희소성 문구만(금액 금지), 정가 소장 = 낱개 대비 묶음 절약액(2과목부터).
     // **얼리버드에 절약 금액을 쓰지 않는 이유(2026-07-27 사용자 확정 — 되돌리지 말 것)**: 얼리버드는
-    // 과목당 균일가인데 정가 사다리는 3과목째만 +9,000원으로 유독 싸다(추가 비용 10,000/9,000/11,300).
-    // 그래서 정가 대비 절약액이 3과목 구간에서만 꺾여 계산 오류처럼 보인다(5,000/5,100/4,200/5,600 —
-    // 퍼센트·과목당 환산으로 바꿔도 같은 자리에서 꺾인다). 할인 크기는 취소선(.pwx-strike)이 이미
-    // 시각적으로 전달하므로, 필은 "2달 한정" 희소성만 진다.
+    // 과목당 균일가인데 정가 사다리는 과목을 더할 때마다 추가 비용이 다르다(2026-12-03 판: 9,000/7,800/9,900).
+    // 그래서 정가 대비 과목당 절약액이 구간마다 들쭉날쭉해 계산 오류처럼 보인다(8,000/6,050/5,000/5,000.
+    // 퍼센트로 바꿔도 같다). 할인 크기는 취소선(.pwx-strike)이 이미 시각적으로 전달하므로,
+    // 필은 "기간 한정" 희소성만 진다(끝나는 날을 정하지 않았으므로 "2달" 같은 기간은 적지 않는다).
     const saved = eb ? priceOf(n) - total : plan === "own" ? saveOf(n) : 0;
     save.style.display = saved > 0 ? "" : "none";
-    save.textContent = saved > 0 ? (eb ? "출시 기념가 · 2달 한정" : `따로 살 때보다 ${won(saved)} 아껴요`) : "";
+    save.textContent = saved > 0 ? (eb ? "초얼리버드 할인가 · 기간 한정" : `따로 살 때보다 ${won(saved)} 아껴요`) : "";
     up.style.display = plan === "pass30" ? "" : "none";
     up.textContent = plan === "pass30" ? "패스 세 번이면 소장 가격이에요 · 오래 볼 거면 소장이 이득" : "";
     cta.textContent =

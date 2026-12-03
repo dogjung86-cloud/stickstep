@@ -116,6 +116,8 @@ async function openSheet(page) {
       eb: m.EARLY_BIRD.perSubject,
       own: [1, 2, 3, 4, 5, 6].map((n) => m.priceOf(n)),
       open: m.SALES_OPEN,
+      ebOn: m.EARLY_BIRD.active,
+      passOn: m.PASS30_OPEN,
     };
   });
   // 판매 스위치·판매 과목(2026-11-10): 클라 SALES_OPEN과 서버 SALES_OPEN이 같아야 하고, 서버는 과학 2종만 판다.
@@ -126,6 +128,12 @@ async function openSheet(page) {
   check(cli.ids.join() === serverIds.join(), `판매 카탈로그 동일: ${serverIds.join(",")}`);
   check(cli.pass === pass, `30일 패스 가격 동일(${pass})`);
   check(cli.eb === eb, `얼리버드 균일가 동일(${eb})`);
+  // 초얼리버드·30일 패스 스위치(2026-12-03): 화면(클라)과 주문 접수(서버)가 같은 상태여야 한다.
+  const svEb = (src.match(/const EARLY_BIRD_OPEN = (true|false);/) ?? [])[1];
+  check(svEb === String(cli.ebOn), `초얼리버드 스위치 동기: 클라 ${cli.ebOn} = 서버 ${svEb}`);
+  const svPass = (src.match(/const PASS30_OPEN = (true|false);/) ?? [])[1];
+  check(svPass === String(cli.passOn), `30일 패스 스위치 동기: 클라 ${cli.passOn} = 서버 ${svPass}`);
+  check(/plan === "pass30" && !PASS30_OPEN/.test(src), "서버: 패스가 닫혀 있으면 패스 주문 거절");
   check(floorBase === tiers[2], "서버 floor 기준 = 3과목 정가");
   for (const n of [1, 2, 3, 4, 5, 6])
     check(cli.own[n - 1] === svRegular(n), `소장 ${n}과목 정가 동일(${svRegular(n)})`);
@@ -150,7 +158,7 @@ async function openSheet(page) {
   check(sheetText.includes("주문 확인"), "시트 타이틀");
   check(sheetText.includes("테스트 결제"), "테스트 키 배지 노출");
   check(sheetText.includes("중1 과학"), "과목 요약");
-  check(sheetText.includes("14,900원"), "소장 1과목 금액 = 14,900원");
+  check(sheetText.includes("4,900원") && !sheetText.includes("14,900원"), "소장 1과목 금액 = 4,900원(초얼리버드)");
   check(sheetText.includes("법정대리인이 동의하지 않은"), "전상법 13조 2항 고지 원문");
   check(sheetText.includes("사업자등록번호"), "시트 사업자 정보");
   check(sheetText.includes("통신판매업신고번호"), "시트 통신판매업 신고번호(전상법 표기)");
@@ -201,7 +209,7 @@ async function openSheet(page) {
       seen.order = JSON.parse(route.request().postData());
       await route.fulfill({
         contentType: "application/json",
-        body: JSON.stringify({ orderId: "ss_e2e_order_1", amount: 14900, orderName: "스틱스텝 중1 과학 소장" }),
+        body: JSON.stringify({ orderId: "ss_e2e_order_1", amount: 4900, orderName: "스틱스텝 중1 과학 소장" }),
       });
     });
     await page.route("**/functions/v1/pay-confirm", async (route) => {
@@ -243,7 +251,7 @@ async function openSheet(page) {
 
   check(!!seen.order, "pay-order 호출됨");
   check(seen.order?.plan === "own" && JSON.stringify(seen.order?.subjectIds) === '["sci-g1"]', "주문 바디: plan·과목");
-  check(seen.order?.amount === 14900, `주문 바디: 표시 금액 대조(${seen.order?.amount})`);
+  check(seen.order?.amount === 4900, `주문 바디: 표시 금액 대조(${seen.order?.amount})`);
   check(seen.order?.guardianConsent === true, "주문 바디: 보호자 동의 기록");
   check(seen.order?.clientMode === "test", `주문 바디: 클라이언트 키 모드(${seen.order?.clientMode})`);
 
@@ -251,7 +259,7 @@ async function openSheet(page) {
   // 리다이렉트로 페이지가 바뀌어 __tossReq는 사라졌을 수 있다 — 승인 바디로 파라미터 전달을 검증.
   check(seen.confirm?.paymentKey === "pk_e2e_1", "승인 바디: paymentKey 전달");
   check(seen.confirm?.orderId === "ss_e2e_order_1", "승인 바디: orderId = 서버 발급 주문번호");
-  check(seen.confirm?.amount === 14900, "승인 바디: 금액 = 서버 확정 금액");
+  check(seen.confirm?.amount === 4900, "승인 바디: 금액 = 서버 확정 금액");
   check((seen.confirmAuth ?? "").startsWith("Bearer "), "승인 요청 Authorization 헤더");
   check(req === null || req.p.method === "CARD", "requestPayment method=CARD(통합결제창)");
 

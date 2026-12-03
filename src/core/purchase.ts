@@ -18,13 +18,14 @@ export const SELLABLE_SUBJECTS: SellableSubject[] = [
   { id: "math-g2", name: "중2 수학", icon: "mathop" },
 ];
 
-/** 과목 수별 정가(부가세 포함 표시가) — 2026-07-12 확정: 14,900/24,900/33,900원.
+/** 과목 수별 정가(부가세 포함 표시가). 2026-12-03 사용자 확정: 12,900/21,900/29,700원
+ *  (그전 2026-07-12 판은 14,900/24,900/33,900원. 1과목 정가를 내리면서 묶음 할인 폭은 비슷한 비율로 유지했다).
  *  선택 개수 제한 없음 + 할인 사다리는 3과목에서 끝(2026-07-15 사용자 확정):
- *  4과목째부터는 과목당 가격이 3과목 수준(11,300원)에 고정 — n과목 = 11,300 × n원. */
+ *  4과목째부터는 과목당 가격이 3과목 수준(9,900원)에 고정. n과목 = 9,900 × n원. */
 export const PLAN_TIERS = [
-  { n: 1, price: 14900 },
-  { n: 2, price: 24900 },
-  { n: 3, price: 33900 },
+  { n: 1, price: 12900 },
+  { n: 2, price: 21900 },
+  { n: 3, price: 29700 },
 ] as const;
 
 /** 이용 방법(플랜) — 가격 사다리 v4(2026-07-27 확정).
@@ -33,20 +34,37 @@ export const PLAN_TIERS = [
  *  결제일부터 12개월 + 이후 서비스가 제공되는 동안 무상 연장(정본 refund.html 10절 — entitlements의
  *  own은 여전히 만료 없음(expires_at null), 12개월은 "환불 채무 범위"지 이용권 만료가 아니다).
  *  pass30 = 30일 시험 대비 패스(단건 결제·자동 연장 없음), 과목당 균일가·묶음 할인 없음 —
- *  "패스 세 번이면 소장 가격"(4,900×3≈14,900)이 업셀 사다리다. 만료 집행은 서버 이용권(entitlements
+ *  "패스 세 번이면 소장 가격"(4,900×3≈14,900, 옛 정가 기준)이 업셀 사다리였다. 패스는 지금 닫혀 있다(PASS30_OPEN). 만료 집행은 서버 이용권(entitlements
  *  expires_at)이 담당 — store에는 만료 필드를 두지 않는다(로그인 시 서버 진실로 교체 반영).
  *  월 정기결제(구독)는 도입하지 않는다(2026-07-27 사용자 확정 — 시험 달만 결제하는 체리피킹 역선택
  *  + 빌링키 심사·해지 CS 비용이 2,750원 매출로 회수 불가. 재제안 금지). */
 export type PlanId = "own" | "pass30";
 export const PASS30 = { price: 4900, days: 30 } as const;
 
-/** 얼리버드(출시 기념 — 결제 오픈 후 약 2달): 켜져 있는 동안 소장 = 과목당 9,900원 균일가
- *  (묶음 사다리 4과목째 11,300원보다도 낮아 전 구간에서 항상 유리 — 정가 취소선의 근거),
- *  30일 패스는 페이월에서 숨긴다(런칭 기간 SKU 단일화 — 2026-07-27 사용자 확정).
- *  **기본값은 꺼짐**(2026-07-27 사용자 확정): 출시(결제 오픈) 직전에 true로 —
- *  그 한 줄이 얼리버드 시작이고, 2달 뒤 false가 정가 복귀(30일 패스가 함께 열린다).
- *  서버(pay-order)는 정가 사다리·얼리버드 두 가격을 모두 승인하므로 이 플래그만 켜면 된다. */
-export const EARLY_BIRD = { active: false, perSubject: 9900 } as const;
+/** 30일 패스 판매 스위치(2026-12-03 사용자 확정: 패스는 시험 기간에 연다. 지금은 닫힘).
+ *  false면 페이월이 플랜 카드(30일 패스 vs 소장)를 그리지 않아 소장만 보이고, 서버(pay-order PASS30_OPEN)도
+ *  패스 주문을 거절한다. 두 값은 반드시 같다(qa/e2e-pay [P]가 대조). 얼리버드가 끝나도 패스가 저절로 나타나지 않는다.
+ *  열 때는 가격부터 다시 정한다: 지금 4,900원은 초얼리버드 소장가와 같고, "패스 세 번이면 소장 가격" 사다리는
+ *  옛 정가 14,900원에 맞춘 값이다. */
+export const PASS30_OPEN = false;
+
+/** 30일 패스를 지금 파는가. DEV에선 sessionStorage "ss.pass"("1"/"0")로 강제 가능(눈검수·QA용, ss.eb 문법). */
+export function pass30Open(): boolean {
+  if (isDev) {
+    const o = sessionStorage.getItem("ss.pass");
+    if (o === "1") return true;
+    if (o === "0") return false;
+  }
+  return PASS30_OPEN;
+}
+
+/** 초얼리버드(2026-12-03 사용자 확정: 과목당 4,900원 균일가, 지금 켬. 화면 이름은 "초얼리버드 할인가").
+ *  켜져 있는 동안 소장 = 과목당 4,900원(묶음 사다리 4과목째 9,900원보다도 낮아 전 구간에서 항상 유리하다.
+ *  정가 취소선의 근거), 플랜 카드는 그리지 않는다(SKU 단일화).
+ *  끝낼 때는 active를 false로, 서버(pay-order)의 EARLY_BIRD_OPEN도 false로 바꾸고 함수를 다시 배포한다
+ *  (두 값은 같아야 한다. qa/e2e-pay [P]가 대조. 서버가 닫혀야 끝난 할인가로 만든 주문이 거절된다).
+ *  그전 판(2026-07-27): 출시 기념 9,900원, 기본 꺼짐. */
+export const EARLY_BIRD = { active: true, perSubject: 4900 } as const;
 
 /** 얼리버드 활성 여부. DEV에선 sessionStorage "ss.eb"("1"/"0")로 강제 가능(눈검수·QA용 — srxSeed 문법). */
 export function earlyBirdActive(): boolean {
@@ -78,7 +96,7 @@ export function priceOfPlan(plan: PlanId, n: number): number {
   return earlyBirdActive() ? EARLY_BIRD.perSubject * k : priceOf(k);
 }
 
-/** 3과목 이후 과목당 고정 단가(= 3과목 정가 ÷ 3 = 11,300원 — 더 내려가지 않는다). */
+/** 3과목 이후 과목당 고정 단가(= 3과목 정가 ÷ 3 = 9,900원. 더 내려가지 않는다). */
 export const PER_SUBJECT_FLOOR = PLAN_TIERS[2].price / 3;
 
 /** n과목 합계 정가. */
@@ -289,6 +307,7 @@ export async function buyPremium(selection?: {
   const subjectIds = [...new Set(selection?.subjectIds ?? [])];
   const plan: PlanId = selection?.plan ?? "own";
   if (!salesOpen()) return { r: "closed" }; // 페이월이 CTA를 잠그지만 다른 진입로에 대비한 최종 관문
+  if (plan === "pass30" && !pass30Open()) return { r: "closed" }; // 30일 패스는 닫혀 있는 동안 팔지 않는다
   if (isDev && !devRealPay()) {
     setPremium(true, subjectIds);
     return { r: "ok" };

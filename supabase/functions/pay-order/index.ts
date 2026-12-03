@@ -2,8 +2,8 @@
 // 클라이언트가 보낸 {plan, subjectIds, amount}를 검증해 orders(pending) 행을 만들고
 // 토스 결제창에 넘길 {orderId, amount, orderName}을 돌려준다.
 // - 금액은 서버 가격표로 재계산 — 클라이언트 표시가와 다르면 주문을 거부한다(조작·스테일 차단).
-// - 얼리버드는 active 여부와 무관하게 "앱이 판매한 적 있는 두 가격(정가 사다리·균일가)"만 통과 —
-//   출시일에 purchase.ts EARLY_BIRD.active만 켜도 서버 재배포 없이 결제가 계속 성립한다.
+// - 소장은 "지금 판매 중인 가격"만 통과한다: 정가 사다리는 늘, 초얼리버드 균일가는 EARLY_BIRD_OPEN일 때만.
+//   (2026-12-03 전에는 얼리버드 가격을 늘 받았다. 할인 폭이 커져 끝난 뒤에는 서버가 거절하게 했다.)
 //   (가격표 자체를 바꿀 때는 이 파일도 함께 — qa/check-pay.mjs가 두 파일의 일치를 기계 검증.)
 // - 배포: Supabase 엣지 함수(관리 API), verify_jwt=false(CORS preflight 통과) + 코드에서 JWT 직접 검증.
 // - 키 짝 가드(2026-11-10 라이브 전환): 클라이언트 키 모드(clientMode: live/test)와 서버 시크릿 모드가
@@ -12,10 +12,16 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // ── 가격표 — app/src/core/purchase.ts와 반드시 동기(qa/check-pay.mjs) ──
-const PLAN_TIERS = [14900, 24900, 33900]; // 소장 1/2/3과목 정가
-const PER_SUBJECT_FLOOR = 33900 / 3; // 4과목째부터 과목당 11,300원 고정
+const PLAN_TIERS = [12900, 21900, 29700]; // 소장 1/2/3과목 정가(2026-12-03 사용자 확정. 그전 14900/24900/33900)
+const PER_SUBJECT_FLOOR = 29700 / 3; // 4과목째부터 과목당 9,900원 고정
 const PASS30_PRICE = 4900; // 30일 시험 대비 패스(과목당 균일)
-const EARLY_BIRD_PER = 9900; // 얼리버드 소장 균일가(출시 기념)
+const EARLY_BIRD_PER = 4900; // 초얼리버드 소장 균일가(2026-12-03 사용자 확정. 그전 9900)
+// 초얼리버드 가격으로 만든 주문을 받는가. app/src/core/purchase.ts EARLY_BIRD.active와 같은 값(qa/e2e-pay [P]).
+// 할인을 끝낼 때 false로 바꿔 다시 배포해야, 끝난 할인가로 꾸민 주문이 거절된다.
+const EARLY_BIRD_OPEN = true;
+// 30일 패스를 파는가. app/src/core/purchase.ts PASS30_OPEN과 같은 값(qa/e2e-pay [P]).
+// 2026-12-03 사용자 확정: 패스는 시험 기간에 연다. 닫혀 있는 동안 패스 주문은 403(not_on_sale).
+const PASS30_OPEN = false;
 const SELLABLE: Record<string, string> = {
   "sci-g1": "중1 과학",
   "math-g1": "중1 수학",
@@ -51,7 +57,14 @@ Deno.serve(async (req) => {
   if (req.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
   // 운영 점검용(라이브 전환 확인): 서버가 어떤 모드의 시크릿을 쥐고 있는지만 알려 준다.
   if (req.method === "GET")
-    return json(200, { ok: true, mode: tossMode() ?? "unset", open: SALES_OPEN, onSale: [...ON_SALE] });
+    return json(200, {
+      ok: true,
+      mode: tossMode() ?? "unset",
+      open: SALES_OPEN,
+      onSale: [...ON_SALE],
+      earlyBird: EARLY_BIRD_OPEN,
+      pass30: PASS30_OPEN,
+    });
   if (req.method !== "POST") return json(405, { error: "method_not_allowed" });
   // 판매 개시 전에는 로그인·가격 검증보다 먼저 거절한다(주문 행도 만들지 않는다).
   if (!SALES_OPEN) return json(403, { error: "sales_closed", message: CLOSED_MSG });
@@ -75,6 +88,8 @@ Deno.serve(async (req) => {
     return json(400, { error: "bad_request", message: "주문 정보가 올바르지 않아요." });
   if (ids.some((id) => !ON_SALE.has(id)))
     return json(403, { error: "not_on_sale", message: "아직 판매하지 않는 과목이 들어 있어요." });
+  if (plan === "pass30" && !PASS30_OPEN)
+    return json(403, { error: "not_on_sale", message: "30일 패스는 지금 판매하지 않아요." });
   // 보호자 동의·주문 확인 체크는 결제 진입의 필수 관문(전상법 13조 2항 증적) — 서버도 강제한다.
   if (body.guardianConsent !== true)
     return json(400, { error: "consent_required", message: "주문 확인과 동의에 체크해 주세요." });
@@ -111,7 +126,7 @@ Deno.serve(async (req) => {
       return json(409, { error: "price_mismatch", message: "가격 정보가 갱신됐어요. 화면을 새로고침해 주세요." });
     priceKind = "pass30";
   } else if (claimed === priceRegular(n)) priceKind = "regular";
-  else if (claimed === EARLY_BIRD_PER * n) priceKind = "earlybird";
+  else if (EARLY_BIRD_OPEN && claimed === EARLY_BIRD_PER * n) priceKind = "earlybird";
   else return json(409, { error: "price_mismatch", message: "가격 정보가 갱신됐어요. 화면을 새로고침해 주세요." });
 
   const orderId = "ss_" + crypto.randomUUID().replace(/-/g, ""); // 토스 규격: 6~64자 [A-Za-z0-9_-]
