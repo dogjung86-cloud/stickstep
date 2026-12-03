@@ -1944,6 +1944,17 @@
 .nb-chip.fig { background: #EEF4FF; color: #1B64DA; }
 .nb-chip.warn { background: #FFECEE; color: #D6323F; }
 .nb-chip.ok { background: #E9F9F0; color: #067A44; }
+/* 종류 칩(2026-12-03): 단원 평가와 레슨 퀴즈를 카드에서 바로 가린다 */
+.nb-chip.kind.exam { background: #EEF4FF; color: #1B64DA; }
+.nb-chip.kind.lesson { background: #FFF4E0; color: #9A6200; }
+.nb-kchips { padding-bottom: 8px; }
+/* 다시 풀기의 숫자 입력판과 용어 칩(시험의 .ex-num-row, .ex-bank를 카드 안 간격으로) */
+.nb-zone .nb-num-row { margin-top: 4px; }
+.nb-zone .mnp { margin: 10px 0 12px; }
+.nb-zone .nb-bank { margin: 4px 0 12px; justify-content: flex-start; }
+.nb-zone .ex-chip.good { border-color: var(--green); background: #E9F9F0; color: #067A44; }
+.nb-zone .ex-chip.bad { border-color: var(--red); background: #FFECEE; color: #D6323F; }
+.nb-zone .nb-answer { margin-top: 10px; }
 .nb-q { font-size: 15px; font-weight: 700; color: var(--ink); line-height: 1.55; word-break: keep-all; }
 .nb-bogi { margin-top: 10px; padding: 10px 12px; border-radius: var(--r-md); background: var(--n50); border: 1px solid var(--n200); }
 .nb-bogi-row { font-size: 13.5px; color: var(--n700); line-height: 1.6; }

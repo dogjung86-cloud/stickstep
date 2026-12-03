@@ -5,7 +5,9 @@
 // → 고른 단원의 카드만 보여준다. 목록을 전부 쌓아 놓는 구조(v1 단원 섹션 헤더)는 폐기.
 // 레슨별 소구획은 두지 않는다 — 카드의 출처 라벨 + 레슨 순 정렬이 그 역할.
 // 콘텐츠가 사라져 단원을 못 찾는 노트는 "지난 콘텐츠" 칩으로 모인다.
-// 다시 풀기: mcq/ox 탭 즉시 채점 · multi 복수 선택+확인 · num/word는 정답 열람+자기 확인.
+// 다시 풀기: mcq/ox 탭 즉시 채점 · multi 복수 선택+확인 · num은 숫자 입력판 · word는 용어 칩(2026-12-03.
+// 그전에는 num/word가 "정답 확인하기"만 나와 보기가 빠진 문제처럼 보였다. 과학 단원 평가에 수치 단답이 126문항 있다).
+// 종류 칩(전체 / 단원 평가 / 레슨 퀴즈)으로 출처를 가려 볼 수 있다(두 종류가 함께 있을 때만 보인다).
 // 맞히면 해결(초록·해결한 문제 탭으로 이동), 또 틀리면 횟수 누적 + 해설 공개.
 // 그림 문항: 그림은 스냅샷에 없고(용량) 원본 콘텐츠에서 역추적해 그대로 보여준다 —
 // 콘텐츠가 바뀌어 못 찾을 때만 "그림 문제" 칩 + 원문 복습 안내로 폴백.
@@ -17,6 +19,7 @@ import type { WrongNote } from "../core/store";
 import { CURRICULA_OF, SUBJECT_LABEL, GRADE_LABEL, findLesson, subjectOfUnit, gradeOfUnit } from "../content/curriculum";
 import type { SubjectId, GradeId } from "../content/curriculum";
 import { examById } from "../content/exams";
+import { makeAnswerPad, checkAnswer } from "../ui/mathKit";
 import type { ExamItem } from "../content/exams";
 import { stickAvatar } from "../ui/avatar";
 import type { Screen } from "../core/router";
@@ -33,11 +36,10 @@ const TYPE_LABEL: Record<WrongNote["type"], string> = {
  *  콘텐츠가 없으면 종류만. */
 function sourceLabel(n: WrongNote, withUnit: boolean): string {
   const found = findLesson(n.lessonId);
-  const kindLabel = n.kind === "exam" ? "단원 평가" : "레슨 퀴즈";
-  if (!found) return kindLabel;
-  const lesson = `${found.lesson.title} · ${kindLabel}`;
-  return withUnit ? `${found.unit.title} · ${lesson}` : lesson;
+  if (!found) return "";
+  return withUnit ? `${found.unit.title} · ${found.lesson.title}` : found.lesson.title;
 }
+const KIND_LABEL: Record<WrongNote["kind"], string> = { exam: "단원 평가", lesson: "레슨 퀴즈" };
 
 /** 그림 원본 역추적 — 시험은 키의 문항 id로 풀에서, 레슨은 같은 프롬프트의 quiz 스텝에서.
  *  콘텐츠가 바뀌어 못 찾으면 null(카드가 안내 문구로 폴백). */
@@ -99,6 +101,7 @@ export function notebookScreen(
   let grade: GradeId = getViewGrade(); // 학년 필터(2026-07-20 사용자 피드백) — 기본은 지금 보는 학년
   let tab: "open" | "done" = "open"; // 상태 탭 — 다시 풀 문제 ⇄ 해결한 문제(라이브러리)
   let unitSel = "all"; // 단원 필터 — "all"(전체) | unitId | ""(지난 콘텐츠)
+  let kindSel: "all" | WrongNote["kind"] = "all"; // 종류 필터: 전체 | 단원 평가 | 레슨 퀴즈(2026-12-03)
 
   function render(): void {
     body.replaceChildren();
@@ -208,9 +211,31 @@ export function notebookScreen(
     // ③ 단원 칩 — 현재 탭에 문제가 있는 단원만(커리큘럼 순, 중1 → 중2). 원문 소실분은 "지난 콘텐츠".
     //    단원이 하나뿐이면 고를 게 없으니 칩 행을 생략한다(전체 = 그 단원).
     const inTab = (n: WrongNote): boolean => (tab === "open" ? !n.overcome : n.overcome);
-    const pool = mine.filter(inTab);
-    const unitsInTab = CURRICULA_OF[subj][grade].filter((u) => (units.get(u.id) ?? []).some(inTab));
-    const lostN = (units.get("") ?? []).filter(inTab).length;
+    // 종류 칩: 이 탭에 단원 평가와 레슨 퀴즈 오답이 함께 있을 때만 보인다(하나뿐이면 고를 것이 없다).
+    const tabNotes = mine.filter(inTab);
+    const examN = tabNotes.filter((n) => n.kind === "exam").length;
+    const lessonN = tabNotes.length - examN;
+    if (!(examN && lessonN)) kindSel = "all";
+    if (examN && lessonN) {
+      const kchips = el("div", { class: "nb-uchips nb-kchips", attrs: { "aria-label": "문제 종류" } });
+      for (const [k, label, count] of [["all", "전체", tabNotes.length], ["exam", KIND_LABEL.exam, examN], ["lesson", KIND_LABEL.lesson, lessonN]] as const) {
+        const c = el("button", { class: `nb-uchip ${kindSel === k ? "on" : ""}`, attrs: { "data-kind": k } }, el("span", { text: label }), el("i", { text: String(count) }));
+        c.addEventListener("click", () => {
+          if (kindSel === k) return;
+          haptic(HAPTIC.tap);
+          kindSel = k;
+          unitSel = "all";
+          render();
+        });
+        kchips.appendChild(c);
+      }
+      body.appendChild(kchips);
+    }
+    const inKind = (n: WrongNote): boolean => kindSel === "all" || n.kind === kindSel;
+    const pool = tabNotes.filter(inKind);
+    const inView = (n: WrongNote): boolean => inTab(n) && inKind(n);
+    const unitsInTab = CURRICULA_OF[subj][grade].filter((u) => (units.get(u.id) ?? []).some(inView));
+    const lostN = (units.get("") ?? []).filter(inView).length;
     const avail = ["all", ...unitsInTab.map((u) => u.id), ...(lostN ? [""] : [])];
     if (!avail.includes(unitSel)) unitSel = "all";
     if (avail.length > 2) {
@@ -226,7 +251,7 @@ export function notebookScreen(
         chips.appendChild(c);
       };
       chip("all", "전체", pool.length);
-      for (const u of unitsInTab) chip(u.id, u.title, (units.get(u.id) ?? []).filter(inTab).length);
+      for (const u of unitsInTab) chip(u.id, u.title, (units.get(u.id) ?? []).filter(inView).length);
       if (lostN) chip("", "지난 콘텐츠", lostN);
       body.appendChild(chips);
     }
@@ -262,7 +287,9 @@ export function notebookScreen(
     const lessonAlive = !!(onOpenLesson && findLesson(n.lessonId));
 
     const meta = el("div", { class: "nb-meta" });
-    meta.appendChild(el("span", { class: "nb-src", text: sourceLabel(n, withUnit) }));
+    meta.appendChild(el("span", { class: `nb-chip kind ${n.kind}`, text: KIND_LABEL[n.kind] }));
+    const srcText = sourceLabel(n, withUnit);
+    if (srcText) meta.appendChild(el("span", { class: "nb-src", text: srcText }));
     meta.appendChild(el("span", { class: "nb-chip", text: TYPE_LABEL[n.type] ?? n.type }));
     if (n.hasFigure && !fig) meta.appendChild(el("span", { class: "nb-chip fig", text: "그림 문제" }));
     if (n.wrongCount >= 2 && !n.overcome) meta.appendChild(el("span", { class: "nb-chip warn", text: `${n.wrongCount}번 틀림` }));
@@ -364,8 +391,74 @@ export function notebookScreen(
       if (good) window.setTimeout(render, 1400); // 해결 애니 여운 뒤 목록 갱신(오답은 해설을 읽게 그대로 둔다)
     };
 
-    if (n.type === "num" || n.type === "word") {
-      // 단답형 — 정답을 확인하고 스스로 판단(넘패드·워드뱅크 재현은 후속)
+    // 수치 단답: 시험과 같은 숫자 입력판으로 직접 답을 쓴다(2026-12-03). 입력판 종류는 원본 문항에서, 없으면 정답 모양에서 고른다.
+    if (n.type === "num") {
+      const srcNum = examItemOf(n);
+      const ans = String(n.answer);
+      const kind = srcNum?.numKind ?? (ans.includes("/") ? "frac" : ans.includes(".") ? "dec" : "int");
+      const check = el("button", { class: "nb-retry", text: "확인하기" }) as HTMLButtonElement;
+      check.disabled = true;
+      const pad = makeAnswerPad(kind, (ready) => {
+        check.disabled = !ready;
+      });
+      const row = el("div", { class: "ex-num-row nb-num-row" }, pad.ansEl);
+      if (srcNum?.unitLabel) row.appendChild(el("span", { class: "ex-unit", text: srcNum.unitLabel }));
+      zone.append(row, pad.padEl, check);
+      check.addEventListener("click", () => {
+        if (check.disabled) return;
+        const good = checkAnswer(pad.value(), ans).good;
+        pad.setEnabled(false);
+        pad.flash(good);
+        pad.padEl.remove();
+        check.remove();
+        if (!good) zone.appendChild(el("div", { class: "nb-answer", html: `정답: <b>${ans}</b>${srcNum?.unitLabel ? ` ${srcNum.unitLabel}` : ""}` }));
+        finish(good);
+      });
+      return;
+    }
+
+    // 용어 단답: 원본 문항의 용어 칩에서 하나를 고른다. 원본이 사라져 칩을 못 찾으면 아래의 정답 확인 방식으로 물러난다.
+    const bank = n.type === "word" ? (examItemOf(n)?.bank ?? []) : [];
+    if (n.type === "word" && bank.length) {
+      const words = [...bank];
+      for (let i = words.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [words[i], words[j]] = [words[j], words[i]];
+      }
+      const grid = el("div", { class: "ex-bank nb-bank" });
+      const check = el("button", { class: "nb-retry", text: "확인하기" }) as HTMLButtonElement;
+      check.disabled = true;
+      let picked: string | null = null;
+      const chips = words.map((w) => {
+        const chip = el("button", { class: "ex-chip", text: w }) as HTMLButtonElement;
+        chip.addEventListener("click", () => {
+          if (check.isConnected === false) return;
+          haptic(HAPTIC.tap);
+          picked = w;
+          chips.forEach((c) => c.classList.remove("sel"));
+          chip.classList.add("sel");
+          check.disabled = false;
+        });
+        grid.appendChild(chip);
+        return chip;
+      });
+      zone.append(grid, check);
+      check.addEventListener("click", () => {
+        if (!picked) return;
+        const good = picked === String(n.answer);
+        chips.forEach((c) => {
+          c.disabled = true;
+          if (c.textContent === String(n.answer)) c.classList.add("good");
+          else if (c.textContent === picked) c.classList.add("bad");
+        });
+        check.remove();
+        finish(good);
+      });
+      return;
+    }
+
+    if (n.type === "word") {
+      // 원본을 찾지 못한 용어 단답: 정답을 확인하고 스스로 판단한다
       const reveal = el("button", { class: "nb-retry", text: "정답 확인하기" });
       reveal.addEventListener("click", () => {
         haptic(HAPTIC.tap);

@@ -8,7 +8,7 @@ import { haptic, HAPTIC } from "../core/haptics";
 import { makeAnswerPad, checkAnswer } from "../ui/mathKit";
 import { examForUnit, drawExamItems, noteOpts } from "../content/exams";
 import type { ExamDef, ExamItem } from "../content/exams";
-import { CURRICULA_OF, SUBJECT_LABEL, GRADE_LABEL, findLesson, gradeOfUnit } from "../content/curriculum";
+import { CURRICULA_OF, SUBJECT_LABEL, GRADE_LABEL, findLesson, gradeOfUnit, hasPassForUnit } from "../content/curriculum";
 import type { Unit, GradeId, SubjectId } from "../content/curriculum";
 import type { Lesson } from "../lessons/types";
 import { wrongNoteList, recordWrongNote, resolveWrongNote, touchStudyActivity, getViewSubject, getViewGrade, canSeeAllSubjects } from "../core/store";
@@ -41,6 +41,9 @@ function drillUnits(): DrillUnit[] {
     if (!canSeeAllSubjects() && subject !== "sci") continue; // 과목 공개 게이트 — 문제 은행도 과학만
     for (const grade of ["g1", "g2"] as GradeId[]) {
       for (const unit of CURRICULA_OF[subject][grade]) {
+        // 가진 이용권의 단원만 고를 수 있다(2026-12-03 사용자 결정). 그전에는 중1 과학만 사도 중2 과학 소단원을 담아
+        // 사지 않은 과목의 평가 문제를 풀 수 있었다. 판정은 레슨, 영상, 재응시와 같은 함수다(검토 모드와 운영 계정은 전부).
+        if (!hasPassForUnit(unit.id)) continue;
         const def = examForUnit(unit.id);
         if (!def || def.pool.length === 0) continue;
         const has = new Set(def.pool.map((it) => it.lessonId));
