@@ -12,8 +12,8 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 
 // ── 가격표 — app/src/core/purchase.ts와 반드시 동기(qa/check-pay.mjs) ──
-const PLAN_TIERS = [12900, 21900, 29700]; // 소장 1/2/3과목 정가(2026-12-03 사용자 확정. 그전 14900/24900/33900)
-const PER_SUBJECT_FLOOR = 29700 / 3; // 4과목째부터 과목당 9,900원 고정
+const PLAN_TIERS = [7900, 13900, 18900]; // 소장 1/2/3과목 정가(2026-12-03 사용자 확정. 그전 14900/24900/33900)
+const PER_SUBJECT_FLOOR = 18900 / 3; // 4과목째부터 과목당 6,300원 고정
 const PASS30_PRICE = 4900; // 30일 시험 대비 패스(과목당 균일)
 const EARLY_BIRD_PER = 4900; // 초얼리버드 소장 균일가(2026-12-03 사용자 확정. 그전 9900)
 // 초얼리버드 가격으로 만든 주문을 받는가. app/src/core/purchase.ts EARLY_BIRD.active와 같은 값(qa/e2e-pay [P]).

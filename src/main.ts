@@ -43,7 +43,6 @@ import "./styles/body-hook.css";
 import "./styles/body.css";
 import "./styles/policy.css";
 import "./styles/stickavatar.css";
-import "./styles/tutor.css";
 import "./styles/game.css";
 import "./styles/plant2.css";
 import "./styles/soc.css";
@@ -57,9 +56,8 @@ import { nav } from "./core/router";
 import { parseRoute, writeHash } from "./core/route";
 import type { AppRoute } from "./core/route";
 import { getState, completeLesson, setOnboarding, setViewSubject, setViewGrade, getViewSubject, isPremium, isReviewMode, setPremiumOverride, setAdminOverride, canSeeAllSubjects, hasSubjectChoice, isDone, setLastUnit, recentUnit } from "./core/store";
-import type { WrongNote } from "./core/store";
-import { isTutorConfigured } from "./core/tutor";
-import { tutorScreen } from "./screens/tutor";
+// AI 튜터(질문하기, 스틱쌤)는 2026-12-03 사용자 결정으로 뺐다(범용 AI가 충분히 좋아져 유료 기능으로 둘 이유가 없다).
+// 배선만 풀었고 screens/tutor.ts, core/tutor.ts, styles/tutor.css 파일은 남겨 두었다. 되살리려면 이 커밋을 되돌린다.
 import { splashScreen } from "./screens/splash";
 import { subjectScreen } from "./screens/subject";
 import { loginScreen } from "./screens/login";
@@ -150,7 +148,6 @@ function goTab(k: GnavKey): void {
         onTab: goTab,
         onOpenNotebook: openNotebook,
         onOpenDrill: openWeakDrill,
-        onOpenTutor: () => openTutor(),
       }),
     );
   } else if (k === "challenge") {
@@ -337,7 +334,7 @@ function openNotebook(): void {
       notebookScreen(
         () => nav.back(),
         openLesson,
-        isTutorConfigured() ? openTutor : undefined,
+        undefined, // 오답노트의 "스틱쌤에게 질문하기" 버튼(AI 튜터)은 뺐다
         (lessonId, proceed) => guardPaidUse(unitsOfLessons([lessonId]), proceed),
       ),
     );
@@ -350,26 +347,6 @@ function openNotebook(): void {
       onUnlocked: () => {
         nav.back();
         openNotebook();
-      },
-      onClose: () => nav.back(),
-    }),
-  );
-}
-
-/** 질문하기(AI 튜터 '스틱쌤') — 프리미엄 전용. 복습 탭 카드(일반) · 오답노트 카드(문항 그라운딩).
- *  키(.env.local) 없으면 isTutorConfigured()가 false — 복습 탭은 "준비 중" 카드, 오답노트 버튼은 미노출. */
-function openTutor(note?: WrongNote): void {
-  if (isPremium() || isReviewMode()) {
-    nav.go(tutorScreen({ onClose: () => nav.back(), note }));
-    return;
-  }
-  nav.go(
-    paywallScreen({
-      onLogin: () => openLogin("back"),
-      sub: "AI 튜터 스틱쌤에게 막힌 문제를 사진과 함께 바로 물어볼 수 있어요.",
-      onUnlocked: () => {
-        nav.back();
-        openTutor(note);
       },
       onClose: () => nav.back(),
     }),

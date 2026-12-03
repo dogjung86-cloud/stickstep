@@ -51,7 +51,7 @@ await openPaywall("1");
 ok((await T(".pw-title")).includes("프리미엄"), "e2e 계약: .pw-title에 '프리미엄'");
 ok((await page.$$(".screen.active .pwx-plan")).length === 0, "얼리버드: 플랜 카드 없음(SKU 단일화)");
 ok((await T(".pwx-amount")) === "4,900원", `초얼리버드 1과목 = 4,900원 (실측 ${await T(".pwx-amount")})`);
-ok((await T(".pwx-strike")) === "12,900원", `정가 취소선 12,900원 (실측 ${await T(".pwx-strike")})`);
+ok((await T(".pwx-strike")) === "7,900원", `정가 취소선 7,900원 (실측 ${await T(".pwx-strike")})`);
 ok((await T(".pwx-save")).includes("초얼리버드"), "초얼리버드 할인 필");
 // 회귀 가드(2026-07-27): 얼리버드 절약 필에 금액을 쓰면 3과목 구간에서 할인폭이 꺾여 보인다
 // (정가 사다리의 3과목째만 +9,000원이라 5,000/5,100/4,200/5,600 — 계산 오류로 읽힘).
@@ -67,7 +67,7 @@ await page.evaluate(async () => {
 });
 await page.waitForTimeout(400);
 ok((await T(".pwx-amount")) === "19,600원", `초얼리버드 4과목 = 19,600원 (실측 ${await T(".pwx-amount")})`);
-ok((await T(".pwx-strike")) === "39,600원", `4과목 정가 취소선 39,600원 (실측 ${await T(".pwx-strike")})`);
+ok((await T(".pwx-strike")) === "25,200원", `4과목 정가 취소선 25,200원 (실측 ${await T(".pwx-strike")})`);
 await page.evaluate(() => document.querySelector(".screen.active .pwx-subjects")?.scrollIntoView({ block: "start" }));
 await page.waitForTimeout(350);
 await page.screenshot({ path: "qa/shots/paywall-v4-eb-price.png" });
@@ -75,14 +75,14 @@ await page.screenshot({ path: "qa/shots/paywall-v4-eb-price.png" });
 // ── 상태 ②: 정가, 30일 패스 닫힘(운영 기본) ──
 await openPaywall("0", "0");
 ok((await page.$$(".screen.active .pwx-plan")).length === 0, "정가 + 패스 닫힘: 플랜 카드 없음(소장만)");
-ok((await T(".pwx-amount")) === "12,900원", `소장 1과목 = 12,900원 (실측 ${await T(".pwx-amount")})`);
+ok((await T(".pwx-amount")) === "7,900원", `소장 1과목 = 7,900원 (실측 ${await T(".pwx-amount")})`);
 ok(!(await page.evaluate(() => document.querySelector(".screen.active .pwx-body")?.textContent?.includes("30일 패스"))), "패스 닫힘: 화면에 '30일 패스' 0");
 await page.screenshot({ path: "qa/shots/paywall-v4-regular.png" });
 
 // ── 상태 ③: 정가, 30일 패스 열림(플랜 카드 공개) ──
 await openPaywall("0", "1");
 ok((await page.$$(".screen.active .pwx-plan")).length === 2, "정가: 플랜 카드 2장(30일 패스·소장)");
-ok((await T(".pwx-amount")) === "12,900원", `소장 1과목 = 12,900원 (실측 ${await T(".pwx-amount")})`);
+ok((await T(".pwx-amount")) === "7,900원", `소장 1과목 = 7,900원 (실측 ${await T(".pwx-amount")})`);
 ok(await page.evaluate(() => document.querySelector(".screen.active .pwx-strike")?.style.display === "none"), "정가: 취소선 숨김");
 ok((await T(".pwx-plan-badge")) === "추천", "소장 카드 추천 배지");
 await page.evaluate(() => document.querySelector(".screen.active .pwx-subjects")?.scrollIntoView({ block: "start" }));

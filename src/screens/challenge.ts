@@ -5,8 +5,8 @@
 //    곧 "놀이 구역" 신호다(레슨 속 .stage 문법의 탭판). ② 카드 상단에 발주 키 비주얼
 //    (public/game/cards/<tone>.webp, 발주 qa/order-gamecards.sh — subjArt 문법: 로드 실패 시
 //    톤 글로우+gameIcon 폴백). ③ 입장료 필 4번 반복을 헤더 안내 한 줄로 올리고 카드 자리는
-//    최고 기록 필(store.minigame)에 양보 — 재방문 동기. ④ 죽은 카드(랭킹 준비 중)는 그리드
-//    아래로 강등. .play-bal/.play-cnt/.play-note 클래스명은 e2e 계약이라 유지.
+//    최고 기록 필(store.minigame)에 양보 — 재방문 동기. ④ 랭킹 카드는 준비 중이던 때 그리드 아래에 두었으나,
+//    학교 랭킹이 열린 뒤 2026-12-03에 맨 위로 올렸다. .play-bal/.play-cnt/.play-note 클래스명은 e2e 계약이라 유지.
 // 게임은 지도 노드에서 이사 왔다(단원 지도는 학습 서사만). 단열 디펜스는 폐기(2026-07-17 사용자
 // 확정 — minigame.ts 삭제), 별자리 한붓그리기도 폐기(2026-07-19 사용자 확정 — starGame.ts 삭제).
 // 열린 게임 = 코스모 머지·스텝 러시·레이저 미로·네온 한붓그리기(2026-07-20 사용자 확정 순서) —
@@ -172,7 +172,8 @@ export function challengeScreen(o: {
     gameCard("btn-onestroke", "stroke", "neonStar", "onestroke", "판", "네온 한붓그리기", "정해진 기회 안에 한 붓으로 네온 사인의 빛을 모두 켜 보자!", o.onPlayOneStroke),
   );
 
-  // 학교 랭킹 카드: 게임 아래에 두고, 누르면 학교 랭킹 시트가 이 화면 위에 열린다.
+  // 학교 랭킹 카드: 게임 위, 탭의 맨 위에 둔다(2026-12-03 사용자 지시: 맨 아래에 있어 안 보였다).
+  // 누르면 학교 랭킹 시트가 이 화면 위에 열린다.
   const rankCard = el(
     "button",
     { class: "prep-card accent rank-card", attrs: { "aria-haspopup": "dialog" } },
@@ -206,9 +207,8 @@ export function challengeScreen(o: {
       el(
         "div",
         { class: "pad" },
-        el("div", { class: "arc-panel" }, playHead, playNote, gameGrid),
-        // 준비 중 카드는 실콘텐츠(게임) 아래로 — 탭 첫인상이 '비활성'으로 시작하지 않게
         rankCard,
+        el("div", { class: "arc-panel" }, playHead, playNote, gameGrid),
       ),
     ),
     gnav("challenge", o.onTab),
