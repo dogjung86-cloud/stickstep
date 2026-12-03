@@ -199,7 +199,8 @@ export function paywallScreen(opts: {
       "div",
       { class: "pwx-cmain" },
       el("div", { class: "pwx-prow" }, pname, el("span", { class: "pwx-badge", text: "1회 결제" })),
-      el("div", { class: "pwx-arow" }, strike, amount, el("span", { class: "pwx-per", text: "한 번만 내요" })),
+      // "한 번만 내요"는 뺐다(2026-12-03 사용자 지시. 위의 "1회 결제" 배지와 칩이 같은 말을 한다). 대신 취소선 정가를 키웠다.
+      el("div", { class: "pwx-arow" }, strike, amount),
       pernote,
       save,
       up,
