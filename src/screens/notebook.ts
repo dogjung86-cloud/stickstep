@@ -9,8 +9,9 @@
 // 그전에는 num/word가 "정답 확인하기"만 나와 보기가 빠진 문제처럼 보였다. 과학 단원 평가에 수치 단답이 126문항 있다).
 // 종류 칩(전체 / 단원 평가 / 레슨 퀴즈)으로 출처를 가려 볼 수 있다(두 종류가 함께 있을 때만 보인다).
 // 맞히면 해결(초록·해결한 문제 탭으로 이동), 또 틀리면 횟수 누적 + 해설 공개.
-// 그림 문항: 그림은 스냅샷에 없고(용량) 원본 콘텐츠에서 역추적해 그대로 보여준다 —
-// 콘텐츠가 바뀌어 못 찾을 때만 "그림 문제" 칩 + 원문 복습 안내로 폴백.
+// 그림 문항: 그림은 스냅샷에 없고(용량) 원본 콘텐츠에서 역추적해 그대로 보여준다.
+// 번호가 바뀌어도 발문이 같으면 찾고, 레슨 퀴즈는 보기와 정답이 같아도 찾는다(2026-12-03).
+// 끝내 못 찾으면(문제가 새로 바뀜) "그림 문제" 칩과 안내, "이 문제 정리하기" 단추로 물러난다.
 import { el } from "../core/dom";
 import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
@@ -41,30 +42,56 @@ function sourceLabel(n: WrongNote, withUnit: boolean): string {
 }
 const KIND_LABEL: Record<WrongNote["kind"], string> = { exam: "단원 평가", lesson: "레슨 퀴즈" };
 
-/** 그림 원본 역추적 — 시험은 키의 문항 id로 풀에서, 레슨은 같은 프롬프트의 quiz 스텝에서.
- *  콘텐츠가 바뀌어 못 찾으면 null(카드가 안내 문구로 폴백). */
-/** 시험 문항 원본. 오답노트는 그림 보기(SVG)를 저장하지 않으므로 보기와 머리줄을 여기서 다시 얻는다. */
+/** 글만 남긴 발문(태그와 공백을 뺀 것). 문장을 조금 손본 정도는 같은 문제로 보려고 견줄 때 쓴다. */
+const plain = (html: string): string => html.replace(/<[^>]+>/g, "").replace(/\s+/g, "");
+const sameList = (a?: string[], b?: string[]): boolean => !!a && !!b && a.length === b.length && a.every((x, i) => x === b[i]);
+
+/**
+ * 시험 문항 원본. 오답노트는 그림과 그림 보기(SVG)를 저장하지 않으므로(용량) 여기서 다시 얻는다.
+ * 찾는 순서(2026-12-03 넓힘): ① 키에 적힌 문항 id ② 같은 시험에서 발문이 같은 문항 ③ 같은 레슨을 맡는 문항 가운데 발문이 같은 것.
+ * 평가를 다시 출제해 번호가 바뀌었어도 문제가 그대로면 ②③에서 찾는다. 문제 자체가 바뀌었으면 못 찾는다(null).
+ */
 function examItemOf(n: WrongNote): ExamItem | null {
   if (n.kind !== "exam") return null;
+  const pool = examById(n.srcId)?.pool ?? [];
   const prefix = `e:${n.srcId}:`;
-  if (!n.key.startsWith(prefix)) return null;
-  const itemId = n.key.slice(prefix.length);
-  return examById(n.srcId)?.pool.find((x) => x.id === itemId) ?? null;
+  if (n.key.startsWith(prefix)) {
+    const byId = pool.find((x) => x.id === n.key.slice(prefix.length));
+    if (byId) return byId;
+  }
+  const want = plain(n.q);
+  if (!want) return null;
+  return pool.find((x) => plain(x.prompt) === want) ?? null;
 }
 
+/** 레슨 퀴즈 원본 스텝. ① 발문이 똑같은 스텝 ② 글만 견줘 같은 스텝 ③ 보기와 정답이 똑같은 스텝(발문만 손본 경우). */
+function quizStepOf(n: WrongNote): Record<string, unknown> | null {
+  if (n.kind !== "lesson") return null;
+  const steps = (findLesson(n.lessonId)?.lesson.steps ?? []).filter((x) => x.type === "quiz");
+  const want = plain(n.q);
+  return (
+    steps.find((x) => x.prompt === n.q) ??
+    steps.find((x) => typeof x.prompt === "string" && plain(x.prompt) === want) ??
+    steps.find((x) => {
+      if (!sameList(x.options as string[] | undefined, n.opts)) return false;
+      const ans = Array.isArray(x.answer) ? x.answer : typeof x.answer === "number" ? [x.answer] : null;
+      return !!ans && Array.isArray(n.answer) && ans.length === n.answer.length && ans.every((v, i) => v === (n.answer as number[])[i]);
+    }) ??
+    null
+  ) as Record<string, unknown> | null;
+}
+
+/**
+ * 그림 원본. 저장된 표시(hasFigure)에 기대지 않고 원본에 그림이 있으면 보여 준다(표시가 없던 옛 노트도 그림이 나온다).
+ * 원본을 못 찾으면 null이고, 그때 hasFigure인 노트는 카드가 "그림을 불러올 수 없는 문제"로 안내한다.
+ */
 function figureOf(n: WrongNote): { html: string; dark: boolean } | null {
-  if (!n.hasFigure) return null;
   if (n.kind === "exam") {
-    const prefix = `e:${n.srcId}:`;
-    if (!n.key.startsWith(prefix)) return null;
-    const itemId = n.key.slice(prefix.length);
-    const it = examById(n.srcId)?.pool.find((x) => x.id === itemId);
+    const it = examItemOf(n);
     return it?.figure ? { html: it.figure, dark: !!it.figureDark } : null;
   }
-  const step = findLesson(n.lessonId)?.lesson.steps.find((s) => s.type === "quiz" && s.prompt === n.q);
-  return step && typeof step.figure === "string" && step.figure
-    ? { html: step.figure, dark: !!step.figureDark }
-    : null;
+  const step = quizStepOf(n);
+  return step && typeof step.figure === "string" && step.figure ? { html: step.figure, dark: !!step.figureDark } : null;
 }
 
 export function notebookScreen(
@@ -208,6 +235,27 @@ export function notebookScreen(
     }
     body.appendChild(tabs);
 
+    // 그림을 불러올 수 없는 옛 문제 묶음 안내(2026-12-03): 평가를 다시 출제하거나 레슨 문제를 바꾸면, 그전에 틀린 그림 문제는
+    // 원본이 사라져 풀 수 없게 된다. 하나씩 정리하지 않아도 되게 다시 풀 문제 탭 맨 위에서 한꺼번에 정리할 수 있다.
+    const figLostNotes = tab === "open" ? openAll.filter((n) => n.hasFigure && !figureOf(n)) : [];
+    if (figLostNotes.length) {
+      const tidyAll = el("button", { class: "nb-lostbar-btn", text: "한꺼번에 정리하기" });
+      tidyAll.addEventListener("click", () => {
+        haptic(HAPTIC.tap);
+        for (const n of figLostNotes) resolveWrongNote(n.key);
+        snack(`${figLostNotes.length}문제를 해결한 문제로 옮겼어요.`);
+        render();
+      });
+      body.appendChild(
+        el(
+          "div",
+          { class: "nb-lostbar" },
+          el("span", { class: "nb-lostbar-tx", text: `문제가 새로 바뀌면서 그림을 불러올 수 없는 옛 문제가 ${figLostNotes.length}개 있어요.` }),
+          tidyAll,
+        ),
+      );
+    }
+
     // ③ 단원 칩 — 현재 탭에 문제가 있는 단원만(커리큘럼 순, 중1 → 중2). 원문 소실분은 "지난 콘텐츠".
     //    단원이 하나뿐이면 고를 게 없으니 칩 행을 생략한다(전체 = 그 단원).
     const inTab = (n: WrongNote): boolean => (tab === "open" ? !n.overcome : n.overcome);
@@ -309,20 +357,33 @@ export function notebookScreen(
         el("div", { class: `q-figure ${fig.dark ? "dark" : ""}` }, el("div", { class: "q-figure-art", html: fig.html })),
       );
     } else if (n.hasFigure) {
+      // 그림을 끝내 못 찾았다: 문제가 새로 바뀌어 원본이 사라진 경우다(평가 재출제, 레슨 문제 교체). 그림 없이는 풀 수 없다.
+      card.classList.add("figlost");
       card.appendChild(
         el("div", {
           class: "nb-fignote",
           text: lessonAlive
-            ? "그림이 있는 문제예요. 원문은 아래 복습 버튼으로 볼 수 있어요."
-            : "그림이 있는 문제예요. 콘텐츠가 업데이트되어 그림을 불러올 수 없어요.",
+            ? "문제가 새로 바뀌면서 이 문제의 그림을 불러올 수 없어요. 아래에서 레슨을 복습하거나 이 문제를 정리할 수 있어요."
+            : "문제가 새로 바뀌면서 이 문제의 그림을 불러올 수 없어요. 아래에서 이 문제를 정리할 수 있어요.",
         }),
       );
     }
+    const figLost = n.hasFigure && !fig;
 
     const zone = el("div", { class: "nb-zone" });
     card.appendChild(zone);
 
-    if (!n.overcome) {
+    if (!n.overcome && figLost) {
+      // 그림 없이 풀게 하지 않는다. 대신 "해결한 문제"로 옮겨 다시 풀 목록에서 치울 수 있게 한다(지우지는 않는다. 기기끼리 합칠 때 되살아나지 않게 해결 처리로 둔다).
+      const tidy = el("button", { class: "nb-ghost nb-tidy", text: "이 문제 정리하기" });
+      tidy.addEventListener("click", () => {
+        haptic(HAPTIC.tap);
+        resolveWrongNote(n.key);
+        snack("해결한 문제로 옮겼어요.");
+        render();
+      });
+      zone.appendChild(tidy);
+    } else if (!n.overcome) {
       const start = el("button", { class: "nb-retry", text: "다시 풀기" });
       start.addEventListener("click", () => {
         haptic(HAPTIC.tap);
