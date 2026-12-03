@@ -4,7 +4,8 @@
 // 빠짐없이 덮는다). 짝의 출처는 output/video-scripts/uN/uN-plan.md의 "아우르는 스텝" 열이다.
 //
 // 보이는 조건: 영상이 있는 곳(src)이 적힌 영상만 지도와 레슨에 나타난다. 2026-11-15부터 Ⅰ단원 두 편과 Ⅱ단원 다섯 편이,
-// 2026-12-03부터 Ⅲ~Ⅶ단원 스물한 편이 R2(Cloudflare)에 올라가 있다(아래 PUBLISHED, 중1 스물여덟 편 전부). 검수할 때는 주소 끝에 ?vid=1을 붙이면
+// 2026-12-03부터 Ⅲ~Ⅶ단원 스물한 편이 R2(Cloudflare)에 올라가 있다(아래 PUBLISHED, 중1 스물여덟 편 전부). 같은 날 저녁부터는
+// 스물여덟 편 모두 자막을 뜻 단위로 다시 나누고 자막, 그림, 효과음을 목소리에 맞춘 판(R2 v8)이다. 검수할 때는 주소 끝에 ?vid=1을 붙이면
 // (또는 sessionStorage "ss.vid"="1") 주소가 없는 영상도 자리 표시 재생 화면과 함께 전부 보인다.
 
 import { findLesson, isPremiumLocked } from "./curriculum";
@@ -78,40 +79,40 @@ export const VIDEO_EPISODES: VideoEpisode[] = [
 
 /**
  * 올린 영상: 영상 id → R2 폴더("판/영상"). 여기에 적힌 영상만 지도와 레슨에 나타난다(길이 seconds도 실제 영상 길이로 고친다).
- * 영상은 output/r2-test/hls-vN/<영상>/에 변환해 R2의 t13edcb467bf1/vN/에 올리고, 앱은 그 폴더의 web.mp4(1080 한 파일, 앞머리 정보가
+ * 영상은 video/r2/encode-web.sh로 output/r2-test/web-vN/<영상>/에 변환해 R2의 t13edcb467bf1/vN/에 올리고, 앱은 그 폴더의 web.mp4(1080 한 파일, 앞머리 정보가
  * 맨 앞이라 받으면서 바로 재생)와 poster.jpg를 쓴다. .mp4는 1년 캐시라 고친 영상은 같은 자리에 덮어쓰지 않고 새 판 폴더(v5/ 등)에
  * 올린 뒤 여기 그 영상의 판만 바꾼다. 만드는 법과 기록은 output/r2-test/README.md.
  */
 const R2_BASE = "https://v.stickstep-media.com/t13edcb467bf1/";
 const PUBLISHED: Record<string, string> = {
-  u1v1: "v7/u1-ep01",
-  u1v2: "v7/u1-ep02",
-  u2v1: "v7/u2-ep01",
-  u2v2: "v7/u2-ep02",
-  u2v3: "v7/u2-ep03",
-  u2v4: "v7/u2-ep04",
-  u2v5: "v7/u2-ep05",
-  u3v1: "v6/u3-ep01",
-  u3v2: "v6/u3-ep02",
-  u3v3: "v6/u3-ep03",
-  u3v4: "v6/u3-ep04",
-  u4v1: "v6/u4-ep01",
-  u4v2: "v6/u4-ep02",
-  u4v3: "v6/u4-ep03",
-  u4v4: "v6/u4-ep04",
-  u4v5: "v6/u4-ep05",
-  u5v1: "v7/u5-ep01",
-  u5v2: "v7/u5-ep02",
-  u5v3: "v7/u5-ep03",
-  u5v4: "v7/u5-ep04",
-  u6v1: "v7/u6-ep01",
-  u6v2: "v7/u6-ep02",
-  u6v3: "v7/u6-ep03",
-  u7v1: "v7/u7-ep01",
-  u7v2: "v7/u7-ep02",
-  u7v3: "v7/u7-ep03",
-  u7v4: "v7/u7-ep04",
-  u7v5: "v7/u7-ep05",
+  u1v1: "v8/u1-ep01",
+  u1v2: "v8/u1-ep02",
+  u2v1: "v8/u2-ep01",
+  u2v2: "v8/u2-ep02",
+  u2v3: "v8/u2-ep03",
+  u2v4: "v8/u2-ep04",
+  u2v5: "v8/u2-ep05",
+  u3v1: "v8/u3-ep01",
+  u3v2: "v8/u3-ep02",
+  u3v3: "v8/u3-ep03",
+  u3v4: "v8/u3-ep04",
+  u4v1: "v8/u4-ep01",
+  u4v2: "v8/u4-ep02",
+  u4v3: "v8/u4-ep03",
+  u4v4: "v8/u4-ep04",
+  u4v5: "v8/u4-ep05",
+  u5v1: "v8/u5-ep01",
+  u5v2: "v8/u5-ep02",
+  u5v3: "v8/u5-ep03",
+  u5v4: "v8/u5-ep04",
+  u6v1: "v8/u6-ep01",
+  u6v2: "v8/u6-ep02",
+  u6v3: "v8/u6-ep03",
+  u7v1: "v8/u7-ep01",
+  u7v2: "v8/u7-ep02",
+  u7v3: "v8/u7-ep03",
+  u7v4: "v8/u7-ep04",
+  u7v5: "v8/u7-ep05",
 };
 for (const e of VIDEO_EPISODES) {
   const dir = PUBLISHED[e.id];
