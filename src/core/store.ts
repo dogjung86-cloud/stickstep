@@ -242,6 +242,11 @@ export function isPremium(): boolean {
   return state.premium || premiumOverride;
 }
 
+/** 운영 계정 겹층이 켜져 있는가. 겹층은 과목을 가리지 않고 전 과목을 연다(core/purchase.ts hasPass가 본다). */
+export function hasPremiumOverride(): boolean {
+  return premiumOverride;
+}
+
 // 과목 공개 게이트(2026-08-11 사용자 확정) — 일반 사용자에게는 과학 트랙만 공개한다.
 // 수학·사회·역사는 운영 계정(auth.ts PRIVILEGED_EMAILS) 로그인·검토 모드(7연타)·로컬 dev
 // (e2e 전 스크립트가 dev 서버로 돌므로 QA 계약 불변)에서만 노출된다. adminOverride는
@@ -467,10 +472,8 @@ export function examRecordOf(examId: string): ExamRecord {
   return state.exams?.[examId] ?? { attempts: 0, best: 0, conquered: false };
 }
 
-/** 재응시 잠금 — 단원당 1회 무료, 두 번째부터 프리미엄(검토 모드·운영 계정은 해제). */
-export function isExamRetakeLocked(examId: string): boolean {
-  return examRecordOf(examId).attempts >= 1 && !isPremium() && !state.reviewMode;
-}
+// 재응시 잠금 판정(isExamRetakeLocked)은 screens/exam.ts로 옮겼다(2026-12-03). 잠금이 이용권(학년×과목)별이라
+// 시험이 속한 단원을 알아야 하는데, 이 파일은 커리큘럼을 모른다.
 
 /** 시험 제출 처리 — 응시 횟수·최고 점수·정복 인증·출제 이력 기록.
  *  XP는 스타 게임 문법: 신기록 갱신분(새 최고점 − 이전 최고점)만 지급해 파밍을 막는다.

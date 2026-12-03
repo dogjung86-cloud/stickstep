@@ -73,7 +73,7 @@ import { policyScreen } from "./screens/policy";
 import { examScreen } from "./screens/exam";
 import { weakDrillScreen } from "./screens/weakDrill";
 import { createLessonPlayer } from "./lessons/player";
-import { findLesson, findUnit, isPremiumLocked, subjectOfUnit, gradeOfUnit } from "./content/curriculum";
+import { findLesson, findUnit, isPremiumLocked, passIdOfUnit, subjectOfUnit, gradeOfUnit } from "./content/curriculum";
 import { initAuth, onAuthChange, isPrivilegedUser, currentUser, isAuthConfigured, hasStoredSession } from "./core/auth";
 import { initSync } from "./core/sync";
 import { capturePaymentReturn, resumePaymentConfirm } from "./core/purchase";
@@ -484,6 +484,7 @@ function openExam(unitId: string): void {
         nav.go(
           paywallScreen({
             onLogin: () => openLogin("back"),
+            subjectId: passIdOfUnit(unitId), // 재응시 잠금도 과목별이라 이 평가의 과목을 골라 둔다
             sub: "단원 종합 평가를 무제한으로 다시 풀고, 모든 프리미엄 레슨도 함께 열 수 있어요.",
             onUnlocked: () => {
               nav.back();
@@ -583,6 +584,7 @@ function openLesson(id: string): void {
     nav.go(
       paywallScreen({
         onLogin: () => openLogin("back"),
+        subjectId: passIdOfUnit(found.unit.id), // 잠금이 과목별이라 누른 레슨의 과목을 골라 둔다
         lessonTitle: found.lesson.title,
         onUnlocked: goHome,
         onClose: () => nav.back(),

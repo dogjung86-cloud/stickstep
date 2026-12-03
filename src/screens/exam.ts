@@ -5,13 +5,23 @@ import { el, clear, countUp } from "../core/dom";
 import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
 import { makeAnswerPad, checkAnswer } from "../ui/mathKit";
-import { examForUnit, drawFreshExamItems, noteOpts } from "../content/exams";
+import { examForUnit, examById, drawFreshExamItems, noteOpts } from "../content/exams";
 import type { ExamDef, ExamItem } from "../content/exams";
-import { findUnit, unitProgress, findLesson } from "../content/curriculum";
+import { findUnit, unitProgress, findLesson, hasPassForUnit } from "../content/curriculum";
 import type { Unit } from "../content/curriculum";
-import { examRecordOf, isExamRetakeLocked, recordExamResult, recordWrongNote, resolveWrongNote } from "../core/store";
+import { examRecordOf, isPremium, isReviewMode, recordExamResult, recordWrongNote, resolveWrongNote } from "../core/store";
 import { soleDefs, soleSvg } from "../ui/soleMap";
 import type { Screen } from "../core/router";
+
+/** 재응시 잠금: 단원당 1회 무료, 두 번째부터는 그 시험의 단원이 속한 이용권(학년×과목)이 있어야 한다
+ *  (검토 모드와 운영 계정은 해제). 2026-12-03에 과목별로 바꾸면서 core/store.ts에서 옮겨 왔다
+ *  (그전에는 이용권이 하나라도 있으면 전 과목의 재응시가 열렸다). */
+export function isExamRetakeLocked(examId: string): boolean {
+  if (examRecordOf(examId).attempts < 1) return false;
+  const unitId = examById(examId)?.unitId;
+  // 등록되지 않은 시험은 단원을 알 수 없어 예전 판정(이용권이 하나라도 있으면 열림)을 따른다.
+  return unitId ? !hasPassForUnit(unitId) : !isPremium() && !isReviewMode();
+}
 
 interface SessionQ {
   item: ExamItem;

@@ -2,6 +2,7 @@
 // 학년별 트랙: 중1(CURRICULUM)·중2(CURRICULUM_G2). 홈이 getViewGrade()로 전환한다.
 import type { Lesson } from "../lessons/types";
 import { isDone, isPremium, isReviewMode } from "../core/store";
+import { hasPass } from "../core/purchase";
 // 과학 단원은 단원 파일 하나가 정본이다(중1 unitN.ts, 중2 g2/unitN.ts). 옛 판과 병행 토글은 2026-11-12에 모두 지웠다.
 // 단원의 글을 고칠 때는 그 단원 파일과 그 파일이 가져다 쓰는 부품 파일(unitNv5parts.ts 등)을 고친다.
 import { UNIT1 } from "./unit1";
@@ -109,9 +110,39 @@ export function isUnlocked(unit: Unit, index: number): boolean {
   return isDone(unit.lessons[index - 1].id);
 }
 
-/** 프리미엄 잠금 — premium 레슨 && 미구매. 순차 잠금과 별개의 겹층. 검토 모드는 해제. */
+/** 단원이 속한 이용권 id(학년×과목, core/purchase.ts SELLABLE_SUBJECTS의 id). 예: u3 → "sci-g1", g2u7 → "sci-g2". */
+export function passIdOfUnit(unitId: string): string {
+  return `${subjectOfUnit(unitId)}-${gradeOfUnit(unitId)}`;
+}
+
+/** 그 단원의 유료 콘텐츠(유료 레슨, 유료 개념 영상, 단원 평가 재응시)를 열 수 있는가.
+ *  그 단원이 속한 이용권을 가졌을 때만 열린다(판정 규칙은 core/purchase.ts hasPass). 검토 모드는 전부 연다. */
+export function hasPassForUnit(unitId: string): boolean {
+  return isReviewMode() || hasPass(passIdOfUnit(unitId));
+}
+
+// 레슨 id → 단원 id. 잠금 판정이 지도의 노드마다 불려서 처음 한 번만 훑어 둔다(단원과 레슨 목록은 실행 중에 바뀌지 않는다).
+let unitOfLesson: Map<string, string> | null = null;
+function unitIdOfLesson(lessonId: string): string | null {
+  if (!unitOfLesson) {
+    unitOfLesson = new Map();
+    for (const grades of Object.values(CURRICULA_OF)) {
+      for (const units of Object.values(grades)) {
+        for (const u of units) for (const l of u.lessons) unitOfLesson.set(l.id, u.id);
+      }
+    }
+  }
+  return unitOfLesson.get(lessonId) ?? null;
+}
+
+/** 프리미엄 잠금: 유료 레슨인데 그 레슨의 단원이 속한 이용권(학년×과목)이 없다. 순차 잠금과 별개의 겹층. 검토 모드는 해제.
+ *  2026-12-03에 과목별로 바꿨다(그전에는 이용권이 하나라도 있으면 전 과목의 유료 레슨이 열렸다).
+ *  개념 영상의 잠금(content/videos.ts isVideoLocked)도 이 함수를 지나므로 함께 과목별이 된다. */
 export function isPremiumLocked(lesson: Lesson): boolean {
-  return !!lesson.premium && !isPremium() && !isReviewMode();
+  if (!lesson.premium) return false;
+  const unitId = unitIdOfLesson(lesson.id);
+  // 커리큘럼에 없는 레슨은 단원을 알 수 없어 예전 판정(이용권이 하나라도 있으면 열림)을 따른다.
+  return unitId ? !hasPassForUnit(unitId) : !isPremium() && !isReviewMode();
 }
 
 export function unitProgress(unit: Unit): number {

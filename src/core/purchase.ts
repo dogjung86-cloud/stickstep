@@ -4,7 +4,7 @@
 // entitlements(서버 진실)를 store에 반영. 라이브 전환 = 키 2개 교체(절차는 app/PAYMENTS.md).
 // Capacitor 앱 포장 시에는 이 파일만 IAP 브리지(cordova-plugin-purchase/RevenueCat)로 바꾼다.
 // 페이월 UI는 아래 카탈로그·요금표만 읽으므로 결제 수단이 바뀌어도 그대로 동작한다.
-import { applySyncedState, getState, isPremium, setPremium } from "./store";
+import { applySyncedState, getState, hasPremiumOverride, isPremium, setPremium } from "./store";
 import { currentUser, getSupabase, isAuthConfigured, onAuthChange } from "./auth";
 
 /** 판매 과목 카탈로그 — 이용권 단위 = 학년×과목. icon은 core/icons.ts 키.
@@ -98,6 +98,22 @@ export function ownedPremiumSubjectIds(): string[] {
   const valid = new Set(SELLABLE_SUBJECTS.map((s) => s.id));
   const saved = (getState().premiumSubjectIds ?? []).filter((id) => valid.has(id));
   return saved.length > 0 ? saved : [...valid];
+}
+
+/** 그 이용권(학년×과목 id, 예: "sci-g2")으로 잠긴 유료 콘텐츠를 열 수 있는가(2026-12-03).
+ *  유료 레슨, 유료 개념 영상, 단원 평가 재응시의 잠금이 이 함수 하나를 본다(content/curriculum.ts hasPassForUnit).
+ *  그전에는 isPremium()만 봐서 중1 과학 하나만 사도 중2 과학까지 모두 열렸다.
+ *  ① 운영 계정 겹층은 전 과목이 열린다(기기에 일부 과목만 저장돼 있어도).
+ *  ② 과목 목록 없이 premium=true만 있는 옛 저장분과 e2e 시드는 ownedPremiumSubjectIds()의 폴백으로
+ *     판매 과목 전체를 가진 것으로 친다(예전과 같다).
+ *  ③ 판매 목록에 없는 과목(사회, 역사)은 그 과목을 여는 이용권이 아직 없다. 과목별로 막으면 누구도 열 수 없으므로
+ *     예전처럼 이용권이 하나라도 있으면 열린다. 그 과목을 판매 목록에 넣는 날 자동으로 과목별 판정이 된다.
+ *  과목을 가리지 않는 유료 기능(오답노트, 튜터, 미니게임, 취약 단원 문제 뽑기)은 이 함수가 아니라 isPremium()을 본다. */
+export function hasPass(passId: string): boolean {
+  if (!isPremium()) return false;
+  if (hasPremiumOverride()) return true;
+  if (!SELLABLE_SUBJECTS.some((s) => s.id === passId)) return true;
+  return ownedPremiumSubjectIds().includes(passId);
 }
 
 const isDev = (import.meta as unknown as { env?: { DEV?: boolean } }).env?.DEV === true;
