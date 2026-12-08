@@ -362,6 +362,9 @@ src/
   그림은 ui/examFigU2.ts(EXAM_GUIDE "u2 v3").
   **중1 Ⅲ(u3)도 2026-12-08에 같은 틀(v3)로 전면 재출제했다**: API 없이 세션 안에서 Fable 5.2로 냈고 범위는 미래엔 본문, 비열은 말과 크고 작음의 비교로만,
   숫자 입력은 그래프나 표에서 읽는 다섯 문항뿐이다. 그림은 ui/examFigU3.ts, 같은 시험지에 두지 않을 짝은 qa/exam-u3-conflicts.json(EXAM_GUIDE "u3 v3").
+  **중1 Ⅳ(u4)도 2026-12-08에 같은 틀(v3)로 전면 재출제했다**: 세션 안에서 Fable 5.2로 냈고(새 130문항의 검산만 이번에 한해 Opus 5.5) 범위는 미래엔 본문,
+  물의 0 ℃와 100 ℃는 외워 쓰게 하지 않고 자료에 준 값으로만 쓰며, 숫자 입력은 그래프, 표, 저울에서 읽는 다섯 문항뿐이다. 레슨이 여섯이라 레슨별 문항 수가
+  27·26·27·27·27·26이다. 그림은 ui/examFigU4.ts, 같은 시험지에 두지 않을 짝은 qa/exam-u4-conflicts.json(EXAM_GUIDE "u4 v3").
 - 저작 가드 핵심: 그림 aria 정답 유출 금지 · 문항 자기완결 · 레슨 문구/보기 verbatim 재사용 금지 ·
   shuffle:false 첫 보기 정답 금지 · word↔mcq 정의문 유출 스캔 · 시험지 내 교차 유출 스캔 ·
   검산 감사(재풀이) 필수. QA 3종 = check-exam-*.mjs + e2e-exam-*.mjs(47검증) + shot-exam-figs-*.mjs.
