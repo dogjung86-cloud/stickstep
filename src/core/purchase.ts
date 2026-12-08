@@ -79,11 +79,11 @@ export function earlyBirdActive(): boolean {
   return EARLY_BIRD.active;
 }
 
-/** 판매 스위치(2026-11-10 사용자 확정: 토스 카드 결제 승인은 끝났지만 판매 개시는 아직, 시작하면 과학만).
+/** 판매 스위치. 2026-11-10 닫힘으로 배포(토스 카드 결제 승인 뒤, 판매 개시 전), 2026-12-08 열었다(사용자 지시, 과학만).
  *  false면 페이월 CTA가 "곧 판매를 시작해요"로 잠기고 buyPremium이 결제를 시작하지 않는다.
- *  서버 pay-order의 SALES_OPEN과 반드시 같은 값(qa/e2e-pay [P]가 대조). 판매 개시 = 두 값을 true로 바꾸고
+ *  서버 pay-order의 SALES_OPEN과 반드시 같은 값(qa/e2e-pay [P]가 대조). 바꿀 때는 두 값을 함께 바꾸고
  *  pay-order 재배포 + main 배포(절차는 PAYMENTS.md "판매 스위치"). 판매 과목 제한(과학)은 서버 ON_SALE 몫. */
-export const SALES_OPEN = false;
+export const SALES_OPEN = true;
 
 /** 판매 개시 여부. 운영 빌드는 SALES_OPEN만 본다. DEV는 기본 열림(전 e2e·QA 계약 불변, 과목 공개 게이트와
  *  같은 문법)이고 sessionStorage "ss.sales"="0"이면 닫힘을 강제한다(운영 시점 눈검수·e2e용). */
@@ -150,7 +150,6 @@ const cleanEnv = (v: unknown): string => (typeof v === "string" ? v.replace(/﻿
 // 커밋 무해, 테스트 결제내역이 우리 상점 대시보드에 찍힌다). 라이브 키는 env로만(커밋 금지).
 const TOSS_CLIENT_KEY = cleanEnv(env.VITE_TOSS_CLIENT_KEY) || "test_ck_0RnYX2w532YDNEa4BQRl8NeyqApQ";
 const SUPABASE_URL = cleanEnv(env.VITE_SUPABASE_URL);
-const base = cleanEnv(env.BASE_URL) || "/";
 
 /** 테스트 결제 모드 여부 — 체크아웃 시트가 "테스트 결제" 배지를 띄우는 근거(라이브 키면 자동 소멸). */
 export function isTossTestMode(): boolean {
@@ -350,13 +349,17 @@ export async function buyPremium(selection?: {
     } catch {
       /* 사생활 보호 모드 — successUrl 쿼리만으로도 승인 가능 */
     }
+    // 복귀 주소는 지금 페이지 주소로 만든다(auth.ts의 OAuth redirectTo와 같은 방식). 예전에는 origin 뒤에
+    // BASE_URL을 붙였는데 운영 빌드의 BASE_URL은 "./"라 https://stickstep.com./?pay=ok 가 됐다. 끝에 점이 붙은
+    // 주소는 다른 출처라 돌아온 페이지에 로그인 세션이 없어 승인을 하지 못한다(2026-12-08 판매를 열기 전에 찾음).
+    const back = `${location.origin}${location.pathname}`;
     await payment.requestPayment({
       method: "CARD", // 카드/간편결제 통합결제창
       amount: { currency: "KRW", value: serverAmount },
       orderId,
       orderName,
-      successUrl: `${location.origin}${base}?pay=ok`,
-      failUrl: `${location.origin}${base}?pay=fail`,
+      successUrl: `${back}?pay=ok`,
+      failUrl: `${back}?pay=fail`,
       ...(user?.email ? { customerEmail: user.email } : {}),
       ...(user?.name ? { customerName: user.name } : {}),
       card: { useEscrow: false, flowMode: "DEFAULT", useCardPoint: false, useAppCardOnly: false },

@@ -29,10 +29,10 @@ const SELLABLE: Record<string, string> = {
   "math-g2": "중2 수학",
 };
 
-// 판매 스위치와 판매 과목(2026-11-10 사용자 확정): 카드 결제 승인은 끝났지만 판매 개시는 아직이다.
+// 판매 스위치와 판매 과목: 2026-11-10 닫힘으로 배포, 2026-12-08 열었다(사용자 지시, 과학만).
 // SALES_OPEN은 app/src/core/purchase.ts의 같은 이름 상수와 반드시 같은 값(qa/e2e-pay [P]가 대조).
 // 판매 과목은 우선 과학 2종만 받는다(SELLABLE은 상품명용 카탈로그라 전 과목 유지).
-const SALES_OPEN = false;
+const SALES_OPEN = true;
 const ON_SALE = new Set(["sci-g1", "sci-g2"]);
 const CLOSED_MSG = "곧 판매를 시작해요. 조금만 기다려 주세요.";
 

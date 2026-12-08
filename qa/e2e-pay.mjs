@@ -9,6 +9,7 @@
 //     점검 안내만 띄운다(SDK 미요청·승인 재료 미생성). [P]는 폴백 키 제거·가드 존재를 소스로 확인한다.
 // [F] 판매 스위치 닫힘(ss.sales="0" = 운영 SALES_OPEN false 시점): CTA "곧 판매를 시작해요" 잠금·시트 미개시·
 //     buyPremium closed·주문 요청 0. [P]는 클라 SALES_OPEN ↔ 서버 SALES_OPEN 동기와 서버 판매 과목(과학 2종)도 대조.
+//     [P]는 결제 복귀 주소가 BASE_URL 없이 지금 페이지 주소로 만들어지는지도 소스로 본다(2026-12-08).
 // 토스·엣지 함수는 전부 page.route 스텁 — 네트워크 밖으로 나가지 않는다.
 import { readFileSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -133,6 +134,15 @@ async function openSheet(page) {
   check(svEb === String(cli.ebOn), `초얼리버드 스위치 동기: 클라 ${cli.ebOn} = 서버 ${svEb}`);
   const svPass = (src.match(/const PASS30_OPEN = (true|false);/) ?? [])[1];
   check(svPass === String(cli.passOn), `30일 패스 스위치 동기: 클라 ${cli.passOn} = 서버 ${svPass}`);
+  // 결제 복귀 주소(2026-12-08): 운영 빌드의 BASE_URL은 "./"라 origin 뒤에 붙이면 https://stickstep.com./ 가 되어
+  // 돌아온 페이지에 로그인 세션이 없다. 개발 서버는 BASE_URL이 "/"라 [B] 왕복으로는 드러나지 않아 소스로 막는다.
+  const cliSrc = readFileSync(new URL("../src/core/purchase.ts", import.meta.url), "utf8");
+  check(
+    /const back = `\$\{location\.origin\}\$\{location\.pathname\}`;/.test(cliSrc) &&
+      /successUrl: `\$\{back\}\?pay=ok`/.test(cliSrc) &&
+      /failUrl: `\$\{back\}\?pay=fail`/.test(cliSrc),
+    "결제 복귀 주소 = 지금 페이지 주소(origin + pathname, BASE_URL을 붙이지 않음)",
+  );
   check(/plan === "pass30" && !PASS30_OPEN/.test(src), "서버: 패스가 닫혀 있으면 패스 주문 거절");
   check(floorBase === tiers[2], "서버 floor 기준 = 3과목 정가");
   for (const n of [1, 2, 3, 4, 5, 6])

@@ -3,6 +3,7 @@
 PG 심사 대기 기간에 **테스트 키로 전 구간을 가동**해 두고, 계약 완료 후 **키 2개만 교체**하면
 실결제가 열리는 구조다. 이 문서가 결제 관련 구조·키 교체·운영 절차의 단일 정본이다.
 **2026-11-10 토스 카드 결제 승인 완료 → 라이브 전환 착수**(진행 상태는 아래 2단계 표가 정본).
+**2026-12-08 판매 스위치를 열었다**(과학 2종, 아래 "판매 스위치" 절). 같은 날 결제 복귀 주소 버그를 함께 고쳤다(같은 절).
 
 ## 구조 — "주문은 서버가, 가격도 서버가"
 
@@ -75,7 +76,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 | ③ | Vercel Production env `VITE_TOSS_CLIENT_KEY` → live_ck_ | 사용자(대시보드) | ✓ 2026-12-03(사용자 입력. 유형은 Config: Vercel이 `VITE_` 접두 변수를 Secret 유형으로는 저장하지 않는다. 환경은 Production만) |
 | ④ | 재배포(main push 또는 Vercel Redeploy) | 세션 또는 사용자 | ✓ 2026-12-03(main 51d429ba push) |
 | ⑤ | 확인: GET pay-order mode=live · 운영 번들 live_ck_ 접두 · 시트 테스트 배지 소멸 | 세션 | ✓ 2026-12-03(GET mode=live·open=false, 운영 번들의 env에 `VITE_TOSS_CLIENT_KEY:"live_ck_…"`. 번들에 남는 test_ck_ 글자는 env가 빌 때만 쓰는 코드 기본값이다. 테스트 배지는 판매 스위치가 닫혀 주문 시트가 열리지 않아 눈으로는 못 봄) |
-| ⑥ | 실카드 소액 결제 → orders paid·test_mode false·entitlements 확인 → 상점관리자 취소 → 이용권 회수 | 사용자 결제 + 세션 확인 | 대기(판매 스위치를 연 직후에 한다) |
+| ⑥ | 실카드 소액 결제 → orders paid·test_mode false·entitlements 확인 → 상점관리자 취소 → 이용권 회수 | 사용자 결제 + 세션 확인 | 대기(2026-12-08 스위치를 열었으니 다음 차례. 홍보 링크를 돌리기 전에 한다) |
 
 - ②와 ③ 사이의 틈은 키 짝 가드가 "점검 중"으로 막는다(카드 인증 전 단계). 어느 쪽을 먼저 바꿔도 안전.
 - 두 키는 개발자센터 → API 키 → **"API 개별 연동 키"** 탭의 라이브 키, **같은 상점(MID sticksbzvn)** 짝이다.
@@ -83,25 +84,37 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 - 라이브 키는 어떤 파일에도 커밋 금지(시크릿은 supabase secrets, 클라 키는 Vercel env). 세션(에이전트)은
   라이브 키 값을 다루지 않는다: 대시보드 입력은 사용자가 하고, 확인은 모드·접두로만 한다.
 - **결제 오픈 체크리스트**(전환과 함께 결정): ① 통신판매업 신고번호를 brand.ts BIZ_INFO + about.html 푸터에 추가 ✓(2026-11-10)
-  ② 얼리버드 개시면 purchase.ts EARLY_BIRD.active=true ③ 이용약관 명문화(환불은 refund.html 참조 연결) ✓(2026-12-03 public/terms.html 초안, 12-10 적용. 법률 검토는 받지 않음)
-  ④ 위 ⑥ 실카드 소액 결제·취소 1회 검증.
+  ② 얼리버드 개시면 purchase.ts EARLY_BIRD.active=true ✓(2026-12-03 초얼리버드 4,900원 켬) ③ 이용약관 명문화(환불은 refund.html 참조 연결) ✓(2026-12-03 public/terms.html 초안, 12-10 적용. 법률 검토는 받지 않음.
+  판매는 12-08에 열려 12-08~12-09 결제분은 약관 시행일 전이다. 그 이틀은 환불 정책(refund.html, 8-6부터 시행)과 주문 확인 시트의 고지가 기준)
+  ④ 위 ⑥ 실카드 소액 결제·취소 1회 검증 ⑤ Vercel 요금제: Hobby는 약관상 상업 이용 금지라 판매 중에는 Pro가 맞다(사용자 확인 필요, 2026-12-08 기준 기록 없음).
 
-### 판매 스위치(2026-11-10 사용자 확정: 판매 개시는 아직, 시작하면 과학만)
+### 판매 스위치(2026-11-10 닫힘으로 배포, 2026-12-08 열림. 판매 과목은 과학만)
 
-- **현재 닫힘(2026-12-03 라이브 키 전환 뒤에도 닫힘 유지).** 클라 `src/core/purchase.ts`의 `SALES_OPEN`과 서버 `pay-order`의 `SALES_OPEN`이 둘 다 false다
-  (두 값의 동기는 qa/e2e-pay [P]가 대조). 닫힘이면 페이월은 혜택·과목·가격 안내를 그대로 보여 주고 CTA만
-  "곧 판매를 시작해요"로 잠근다(아래 줄: "판매 준비 중이에요 · 무료 레슨은 지금 바로 이용할 수 있어요").
-  buyPremium은 `{r:"closed"}`를 돌려주고, 서버는 모든 주문을 403 `sales_closed`로 거절한다(주문 행 미생성).
+- **2026-12-08 열었다**(사용자 지시 "결제 버튼이 막혀 있는데 풀어줘". 인스타 계정을 만들고 홍보를 시작하기 직전).
+  연 방법: ① 클라 `src/core/purchase.ts`와 서버 `supabase/functions/pay-order/index.ts`의 `SALES_OPEN`을 둘 다 true로
+  ② pay-order를 관리 API로 다시 배포(아래 "서버 배포" 절의 multipart, `.env.local`의 SUPABASE_ACCESS_TOKEN)
+  ③ main push로 Vercel 운영 배포. **순서는 서버 먼저**: 클라만 먼저 열리면 CTA를 누른 사람이 403 `sales_closed`를 받는다.
+  서버만 먼저 열린 동안은 화면 CTA가 잠겨 있어 아무도 주문하지 못하니 무해하다. 다시 닫을 때도 두 값을 함께 false로 바꾸고 같은 차례로 배포한다.
+- 닫힘이면(두 값 false) 페이월은 과목·가격 안내를 그대로 보여 주고 CTA만 "곧 판매를 시작해요"로 잠근다(아래 줄:
+  "판매 준비 중이에요 · 무료 레슨은 지금 바로 이용할 수 있어요"). buyPremium은 `{r:"closed"}`를 돌려주고, 서버는 모든 주문을
+  403 `sales_closed`로 거절한다(주문 행 미생성). 두 값의 동기는 qa/e2e-pay [P]가 대조한다.
+- **결제 복귀 주소 버그(2026-12-08, 열기 전에 찾아 고침)**: purchase.ts가 successUrl·failUrl을 `${location.origin}${BASE_URL}?pay=ok`로
+  만들었는데 운영 빌드의 BASE_URL은 `"./"`(vite.config base)라 `https://stickstep.com./?pay=ok`가 됐다. 끝에 점이 붙은 호스트는 브라우저에서
+  다른 출처라 localStorage가 비어 있다. 카드 인증을 마치고 돌아오면 로그인 세션이 없어 pay-confirm을 부르지 못하고(승인 재료도 그 출처에만 남는다),
+  승인하지 않은 결제는 토스가 청구하지 않으니 돈은 빠지지 않지만 구매가 되지 않는다. 개발 서버는 BASE_URL이 `"/"`라 e2e가 통과했고, 운영에서는
+  결제를 끝까지 한 적이 없어(심사 캡처는 인증 화면에서 멈춤, 주문 26건 모두 pending) 드러나지 않았다. 지금은 auth.ts의 OAuth redirectTo와 같이
+  `${location.origin}${location.pathname}`로 만들고, e2e-pay [P]가 소스로 이 형태를 확인한다.
 - **판매 과목 = 과학 2종(sci-g1·sci-g2)**: 서버 `ON_SALE`이 강제한다(위반 403 `not_on_sale`). 화면은 과목 공개
   게이트가 이미 일반 사용자에게 과학만 보여 준다. 수학을 팔 때는 ON_SALE 추가와 공개 게이트 결정을 함께 한다.
 - DEV는 기본 열림(전 e2e 계약 불변), `sessionStorage "ss.sales"="0"`이면 닫힘을 강제한다(눈검수·e2e [F]).
-- 운영 확인: `GET .../functions/v1/pay-order` → `{"ok":true,"mode":…,"open":false,"onSale":["sci-g1","sci-g2"],"earlyBird":true,"pass30":false}`.
-- **판매 개시 절차(순서를 지킬 것)**: ① 라이브 키 입력(위 표 ②③, 스위치가 닫혀 있으니 먼저 해도 안전)
-  ② 얼리버드 여부 결정(✓ 2026-12-03 초얼리버드 4,900원 켬) ③ 두 `SALES_OPEN`을 true로, pay-order 재배포, main 배포 ④ 운영 확인(GET open:true·
-  mode:live, 시트 테스트 배지 소멸) ⑤ 본인 카드 소액 결제 → 상점관리자 취소 → 이용권 회수.
+- 운영 확인: `GET .../functions/v1/pay-order` → `{"ok":true,"mode":"live","open":true,"onSale":["sci-g1","sci-g2"],"earlyBird":true,"pass30":false}`
+  (닫혀 있으면 `"open":false`).
+- **판매 개시 절차(순서를 지킬 것)**: ① 라이브 키 입력(위 표 ②③, 스위치가 닫혀 있으니 먼저 해도 안전) ✓ 2026-12-03
+  ② 얼리버드 여부 결정(✓ 2026-12-03 초얼리버드 4,900원 켬) ③ 두 `SALES_OPEN`을 true로, pay-order 재배포, main 배포 ✓ 2026-12-08
+  ④ 운영 확인(GET open:true·mode:live, 시트 테스트 배지 소멸) ⑤ 본인 카드 소액 결제 → 상점관리자 취소 → 이용권 회수(위 표 ⑥).
 - **판매 전에 막아 둔 것(2026-12-03)**: ① 과목별 잠금(그전에는 중1 과학만 사도 중2 과학의 유료 레슨, 영상, 재응시가
-  열렸다. 위 구조 절의 "잠금 판정도 과목별") ② 유료 첫 입장 확인(환불 불가 고지 시트, CLAUDE.md 같은 이름 항목).
-  둘 다 운영에 나가 있다. 남은 것: 취약 단원 문제 뽑기에서 갖지 않은 과목의 소단원도 담긴다(판단 대기).
+  열렸다. 위 구조 절의 "잠금 판정도 과목별") ② 유료 첫 입장 확인(환불 불가 고지 시트, CLAUDE.md 같은 이름 항목)
+  ③ 취약 단원 문제 뽑기도 가진 이용권의 단원만 고른다(2026-12-03 밤, CLAUDE.md 「오답노트 손질」 ③). 셋 다 운영에 나가 있다.
 - 왜 스위치가 먼저였나: Vercel에 live_ck_를 넣어 둔 상태에서 스위치 없이 아무 main 푸시가 나가면 그 배포부터
   바로 실판매가 열린다. 스위치가 닫혀 있으면 키를 미리 넣어도 판매는 열리지 않는다.
 
@@ -112,7 +125,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
   multipart(metadata{entrypoint_path:"index.ts", verify_jwt:false} + file). CORS·JWT는 함수 코드가 처리.
 - 테이블 정본 = `supabase/schema.sql`의 "결제" 블록(orders·entitlements·RLS·터치 트리거) —
   적용 완료(2026-08-13). 재적용도 관리 API database/query로(블록 전체 멱등).
-- 결제 e2e: `PORT=<dev포트> node qa/e2e-pay.mjs`(58검증: 가격·판매 스위치·판매 과목 동기, 폴백 키 0, 키 짝 가드
+- 결제 e2e: `PORT=<dev포트> node qa/e2e-pay.mjs`(62검증: 가격·판매 스위치·판매 과목 동기, 결제 복귀 주소 소스, 폴백 키 0, 키 짝 가드
   소스, 시트 계약(통신판매업 번호 포함), 로그인 게이트, 스텁 왕복(clientMode 포함), 실패 복귀, [E] mode_mismatch 시
   결제창 미개시, [F] 판매 닫힘 시 CTA 잠금·시트 미개시·buyPremium closed).
   **라이브 전환 뒤에는 실서버 테스트 결제가 불가**하다(서버 시크릿이 live라 테스트 키 결제는 키 짝 가드가
