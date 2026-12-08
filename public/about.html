@@ -6,20 +6,26 @@
 <title>스틱스텝 소개, 한 걸음씩 정복하는 중학교 과학</title>
 <meta name="description" content="3분 개념 영상을 보고 실험을 직접 움직여 보며 한 걸음씩 정복하는 중학교 과학 학습 웹앱이에요. 설치 없이 브라우저에서 바로 시작하고, 단원 평가와 오답노트로 시험까지 준비해요." />
 <!--
-  부모용 소개 페이지(2026-08-11 시안, 2026-12-02 과학 전용으로 전면 손질). 검색·부모 설득·"학부모/선생님" 버튼 착지 페이지 겸용.
+  부모용 소개 페이지(2026-08-11 시안, 2026-12-02 과학 전용으로 전면 손질, 2026-12-08 디자인을 다시 짬). 검색·부모 설득·첫 화면 "스틱스텝 소개 보기" 버튼의 착지 페이지.
   · privacy.html 문법의 정적 단일 파일. 앱 코드와 무관하고, JS는 맨 아래 한 덩어리(스트립 화살표, 랩 영상 재생)뿐이다.
+  · 디자인(2026-12-08 사용자 지시 "AI가 만든 티가 안 나게"): 흰 종이에 왼쪽 정렬 글과 실화면, 가는 줄과 여백으로만 나눈다. 굵게 쓰는 곳은 머리말
+    하나(형광펜 밑줄, 손글씨 메모)다. 되돌리지 말 것: 그러데이션 배경, 알약 모양 배지와 체크 칩, 아이콘 타일, 그림자 달린 같은 모양 카드 묶음, 가운데 정렬.
+    순서 숫자("하나"~"넷")는 아이가 한 소단원을 지나는 실제 순서(영상 → 레슨 → 지도 → 평가)라서 붙인 것이다. 그림 번호는 과학책의 그림 번호 관례다.
   · 이 페이지의 문구는 "한 걸음씩 정복하는 중학교 과학"(index.html의 검색 제목과 같다). 앱 첫 화면의 태그라인(core/brand.ts)은 사용자가 따로 정한 다른 문구다. 과학 말고 다른 과목은 적지 않는다(사용자 지시).
-  · 가격 숫자 금지(refund.html 규칙. 금액 정본은 core/purchase.ts와 페이월. "한 학년 치가 문제집 한 권 값도 안 된다"만).
+  · 가격 숫자는 가격·환불 구역(#price) 한 곳에만 적는다(2026-12-08 사용자 지시: "정확한 가격이 보이게". 그전에는 숫자 금지였다).
+    정본은 core/purchase.ts다: 1과목 EARLY_BIRD.perSubject 4,900원(정가 PLAN_TIERS[0] 7,900원), 두 학년 9,800원(정가 PLAN_TIERS[1] 13,900원).
+    값을 바꾸거나 얼리버드를 끝낼 때 이 구역을 함께 고친다(끝나면 취소선과 "얼리버드 할인가"를 걷고 정가만 남긴다). 판 적 없는 값을 정가로 적지 않는다.
+    FAQ와 다른 구역에는 숫자를 적지 않고 #price로 잇는다. 이 구역은 글을 늘리지 않는다(같은 날 지시: "단촐하게").
   · '평생' 금지 → '소장' · 교과서/출판사 언급 금지 · "최신 개정 교육과정 반영"은 BRAND.note 문구 재사용.
   · 사업자 표기는 core/brand.ts BIZ_INFO와 값이 같아야 한다. 한쪽만 고치지 말 것.
-  · 숫자(대단원 15개, 무료 레슨 수, 평가 문항 수)는 앱과 같아야 한다. 단원을 더하면 커리큘럼 표와 함께 고친다.
+  · 숫자는 앱과 같아야 한다: 대단원 15개, 레슨 104개, 차례의 단원별 레슨 수와 영상 수, 개념 영상 87편(중1 28, 중2 59. 2026-12-08), 평가 160문항 가운데 20문항.
+    단원이나 영상을 더하면 차례와 본문 숫자를 함께 고친다.
   · 화면 자료 다시 만들기(개발 서버 필요, public/about/ 에 쓴다):
-      PORT=<dev포트> node qa/shot-about-assets.mjs     대표 지도(map)·문제 해설(quiz)·개념 영상 재생 화면(video). 일부만: ONLY=map,video
+      PORT=<dev포트> node qa/shot-about-assets.mjs     문제 해설(quiz)·개념 영상 재생 화면(video)·대표 지도(map, 지금 페이지에서는 쓰지 않음). 일부만: ONLY=video
       PORT=<dev포트> node qa/make-about-media.mjs      지도 걷기(walkmap)·단원 평가(exam, examdiag)·오답노트(notebook). 일부만: ONLY=walk
-    개념 영상의 범위가 바뀌면 "중1 과학 전 단원 영상" 문구 세 곳(피처, 커리큘럼, FAQ)을 함께 고친다(2026-12-03: 중1 일곱 단원 28편 전부 공개, 중2는 아직).
-  · 환불 카드와 FAQ의 "입장하면 환불이 불가능합니다" 안내는 앱의 유료 첫 입장 확인 시트(ui/paidUseGate.ts), refund.html 3절과 짝이다.
       PORT=<dev포트> node qa/make-about-labs.mjs       랩 조작 영상 여섯 편(lab-*.mp4와 표지 lab-*.webp)
-  · 공유 그림(og-image.png)은 node qa/make-og.mjs.
+  · 환불 안내의 "입장하면 환불이 불가능합니다"는 앱의 유료 첫 입장 확인 시트(ui/paidUseGate.ts), refund.html 3절과 짝이다.
+  · 공유 그림(og-image.png)은 node qa/make-og.mjs. 다시 구우면 아래 og:image 주소와 index.html 두 곳의 ?v= 숫자를 함께 올린다(카카오톡은 그림 주소로 캐시한다).
 -->
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
@@ -27,7 +33,7 @@
 <meta property="og:title" content="스틱스텝 소개, 한 걸음씩 정복하는 중학교 과학" />
 <meta property="og:description" content="실험을 직접 움직여 보며 한 걸음씩 정복하는 중학교 과학 학습 웹앱이에요." />
 <meta property="og:url" content="https://stickstep.com/about.html" />
-<meta property="og:image" content="https://stickstep.com/og-image.png" />
+<meta property="og:image" content="https://stickstep.com/og-image.png?v=2" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="스틱스텝: 한 걸음씩 정복하는 중학교 과학" />
@@ -37,208 +43,226 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/brand/favicon-32.png" />
 <link rel="apple-touch-icon" sizes="180x180" href="/brand/favicon-180.png" />
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css" />
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" />
 <style>
   :root {
+    /* 배치: 흰 종이 위에 왼쪽 정렬 글과 실화면을 두 단으로. 가는 줄과 여백으로만 나누고, 굵은 것은 머리말 한 곳(형광펜 밑줄과 손글씨 메모)에만 쓴다. */
     color-scheme: light;
-    --blue: #3182F6; --blue-press: #1B64DA; --tint: #EEF4FF;
-    --ink: #191F28; --body: #4E5968; --muted: #8B95A1; --line: #E7EAEE;
-    --bg: #F7F8FA; --green: #04B45F; --stage: #0B1524;
-    --r-md: 16px; --r-lg: 20px; --r-xl: 24px;
-    --sh-card: 0 1px 2px rgba(23,32,48,.04), 0 6px 20px rgba(23,32,48,.06);
-    --sh-raise: 0 2px 6px rgba(23,32,48,.06), 0 14px 34px rgba(23,32,48,.10);
+    --paper: #FFFFFF;
+    --wash: #F3F5F8;
+    --ink: #141C26;
+    --sub: #55606E;
+    --faint: #8A94A1;
+    --rule: #DCE1E7;
+    --blue: #3182F6;
+    --blue-deep: #1B5FD0;
+    --mark: #FFE066;
+    --stage: #101823;
+    --body-font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
+    --hand: "Gaegu", "Nanum Pen Script", "Apple SD Gothic Neo", cursive;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
   body {
-    margin: 0; background: #fff; color: var(--ink);
-    font-family: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont,
-      "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
-    letter-spacing: -0.012em; line-height: 1.65; word-break: keep-all;
-    -webkit-font-smoothing: antialiased;
+    margin: 0; background: var(--paper); color: var(--ink);
+    font-family: var(--body-font); font-size: 16.5px; line-height: 1.7;
+    letter-spacing: -0.012em; word-break: keep-all; -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; text-decoration: none; }
-  img { max-width: 100%; display: block; }
-  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
-  .narrow { max-width: 760px; }
+  img, video { max-width: 100%; display: block; }
+  h1, h2, h3 { text-wrap: balance; margin: 0; }
+  p { margin: 0; }
+  :focus-visible { outline: 2.5px solid var(--blue); outline-offset: 3px; border-radius: 4px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
 
   /* ── 상단 바 ── */
-  .top { position: sticky; top: 0; z-index: 10; background: rgba(255,255,255,.86); backdrop-filter: blur(14px); border-bottom: 1px solid rgba(231,234,238,.7); }
-  .top-in { display: flex; align-items: center; gap: 10px; height: 60px; }
-  .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 18px; letter-spacing: -.02em; }
+  .top { position: sticky; top: 0; z-index: 10; background: rgba(255, 255, 255, .92); backdrop-filter: blur(10px); border-bottom: 1px solid var(--rule); }
+  .top-in { display: flex; align-items: center; gap: 22px; height: 58px; }
+  .logo { display: flex; align-items: center; gap: 9px; font-weight: 800; font-size: 17.5px; letter-spacing: -.02em; margin-right: auto; }
   .logo img { width: 26px; height: 26px; border-radius: 7px; }
-  .top-cta { margin-left: auto; background: var(--blue); color: #fff; font-weight: 700; font-size: 14px; padding: 9px 16px; border-radius: 999px; transition: background .15s; }
-  .top-cta:hover { background: var(--blue-press); }
+  .top-link { font-size: 14.5px; font-weight: 600; color: var(--sub); }
+  .top-link:hover { color: var(--ink); }
+  .top-cta { background: var(--ink); color: #fff; font-weight: 700; font-size: 14px; padding: 8px 15px; border-radius: 9px; }
+  .top-cta:hover { background: #000; }
 
-  /* ── 히어로 ── */
-  .hero { background: linear-gradient(180deg, #F4F8FF 0%, #FDFEFF 78%, #fff 100%); overflow: hidden; }
-  .hero-in { display: grid; grid-template-columns: 1.08fr .92fr; gap: 36px; align-items: center; padding: 58px 20px 64px; }
-  .eyebrow { display: inline-flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 800; color: var(--blue); background: var(--tint); border-radius: 999px; padding: 7px 13px; margin-bottom: 18px; }
-  h1 { font-size: 46px; line-height: 1.22; letter-spacing: -.035em; font-weight: 800; margin: 0 0 16px; }
-  h1 em { font-style: normal; color: var(--blue); }
-  .lead { font-size: 17.5px; color: var(--body); margin: 0 0 22px; max-width: 30em; }
-  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 26px; }
-  .chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #33404F; background: #fff; border: 1px solid var(--line); border-radius: 999px; padding: 7px 12px; box-shadow: 0 1px 2px rgba(23,32,48,.03); }
-  .chip svg { color: var(--green); }
-  .cta-row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
-  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font-weight: 800; border-radius: 14px; padding: 15px 24px; font-size: 16px; transition: transform .12s, background .15s; }
-  .btn:active { transform: scale(.97); }
-  .btn-blue { background: var(--blue); color: #fff; box-shadow: 0 8px 22px rgba(49,130,246,.32); }
-  .btn-blue:hover { background: var(--blue-press); }
-  .btn-ghost { background: #fff; color: #33404F; border: 1px solid var(--line); }
-  .btn-ghost:hover { background: var(--bg); }
-  .cta-note { width: 100%; font-size: 13px; color: var(--muted); margin-top: 10px; }
-  .cta-note b { color: var(--body); font-weight: 700; }
+  /* ── 머리말 ── */
+  .hero-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 84px; }
+  .hero-for { font-size: 14.5px; font-weight: 700; color: var(--sub); margin-bottom: 18px; }
+  h1 { font-size: clamp(40px, 6.1vw, 68px); line-height: 1.16; letter-spacing: -.045em; font-weight: 800; }
+  h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--mark) 60% 93%, transparent 93%); padding: 0 .06em; margin: 0 -.06em; }
+  .lead { font-size: 18.5px; line-height: 1.7; color: var(--sub); margin-top: 24px; max-width: 29em; }
+  .cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin-top: 32px; }
+  .btn { display: inline-flex; align-items: center; gap: 9px; background: var(--blue); color: #fff; font-weight: 800; font-size: 16.5px; padding: 15px 22px; border-radius: 12px; transition: background .15s, transform .12s; }
+  .btn:hover { background: var(--blue-deep); }
+  .btn:active { transform: scale(.98); }
+  .textlink { font-size: 15.5px; font-weight: 700; color: var(--ink); border-bottom: 1.5px solid var(--ink); padding-bottom: 1px; }
+  .textlink:hover { color: var(--blue-deep); border-color: var(--blue-deep); }
+  .facts { margin-top: 26px; font-size: 14px; color: var(--sub); }
+  .facts span + span::before { content: "·"; margin: 0 8px; color: var(--faint); }
 
-  .hero-art { position: relative; display: flex; justify-content: center; }
-  .phone { background: #fff; border: 1px solid var(--line); border-radius: 30px; padding: 10px; box-shadow: var(--sh-raise); width: min(300px, 78vw); }
-  .phone img { border-radius: 21px; }
-  /* 히어로 폰은 상단 크롭 — 원본 비율 그대로 두면 첫 화면이 폰 길이만큼 밀린다(데스크톱 눈검수) */
-  .hero-art .phone { transform: rotate(2.2deg); }
-  .hero-art .phone img { height: 520px; object-fit: cover; object-position: center top; }
-  /* study.webp는 흰 배경 원본 — 로그인 히어로와 같은 multiply 블렌드로 흰 상자를 지운다 */
-  .hero-stick { position: absolute; left: -4%; bottom: -12px; width: 132px; mix-blend-mode: multiply; }
+  .hero-fig { position: relative; margin: 0; justify-self: end; width: min(360px, 100%); }
+  .frame { border: 1px solid var(--rule); border-radius: 14px; overflow: hidden; background: #fff; }
+  /* 랩 영상은 앱 화면의 제목부터 조작부까지를 같은 크기(390×462)로 잘라 낸 것이다. 아래는 살짝 흐려 "더 있다"로 읽히게 한다 */
+  .frame.lab { position: relative; aspect-ratio: 390 / 462; }
+  .frame.lab video { width: 100%; height: 100%; object-fit: cover; object-position: center top; }
+  .frame.lab::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 40px; background: linear-gradient(180deg, rgba(255, 255, 255, 0), #fff 92%); pointer-events: none; }
+  figcaption, .figcap { font-size: 13.5px; line-height: 1.55; color: var(--sub); margin-top: 10px; }
+  figcaption b, .figcap b { color: var(--ink); font-weight: 700; margin-right: 6px; }
+  /* 손글씨 메모와 스틱맨: 이 페이지에서 손으로 쓴 느낌을 내는 유일한 자리 */
+  .hero-stage { position: relative; }
+  .hero-note { position: absolute; left: -134px; top: 34%; width: 124px; margin: 0; font-family: var(--hand); font-size: 23px; line-height: 1.2; color: var(--blue-deep); transform: rotate(-5deg); text-align: right; }
+  .hero-note svg { display: block; margin: 4px 0 0 auto; }
+  /* study.svg는 흰 배경 원본이라 multiply로 흰 상자를 지운다 */
+  .hero-stick { position: absolute; left: -116px; bottom: -2px; width: 112px; mix-blend-mode: multiply; pointer-events: none; }
 
-  /* ── 공통 섹션 ── */
-  section { padding: 64px 0; }
-  .sec-eyebrow { font-size: 13.5px; font-weight: 800; color: var(--blue); margin: 0 0 8px; }
-  h2 { font-size: 30px; letter-spacing: -.03em; font-weight: 800; line-height: 1.3; margin: 0 0 12px; }
-  .sec-sub { font-size: 16px; color: var(--body); margin: 0 0 34px; max-width: 36em; }
+  /* ── 구역 공통 ── */
+  .sec { padding: 92px 0; border-top: 1px solid var(--rule); }
+  .sec-head { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; margin-bottom: 44px; }
+  h2 { font-size: clamp(27px, 3.5vw, 40px); line-height: 1.25; letter-spacing: -.035em; font-weight: 800; }
+  .sec-head p { font-size: 16px; color: var(--sub); }
 
-  /* 다른 점 — 실물 미디어가 든 피처 행 3개(2026-08-11 사용자 피드백: 카드 안에 실제 화면·GIF를,
-     "실제 화면" 별도 섹션은 제거, 랩·평가는 옆으로 넘기는 스트립) */
-  .value { background: #fff; }
-  .vic { width: 44px; height: 44px; border-radius: 14px; display: flex; align-items: center; justify-content: center; background: var(--tint); color: var(--blue); margin-bottom: 16px; }
-  .feat { display: grid; grid-template-columns: 5fr 7fr; gap: 44px; align-items: center; margin-top: 54px; }
-  .feat:first-of-type { margin-top: 8px; }
-  /* 그리드 블로우아웃 방지 — min-width:auto가 스트립 내용 폭(5장 ×330px)만큼 칼럼을 키워
-     오버플로(=가로 스크롤)가 사라지는 사고. 자식 min-width:0이 표준 처방. */
-  .feat .txt, .feat .media { min-width: 0; }
-  .feat h3 { font-size: 22px; letter-spacing: -.025em; margin: 0 0 10px; }
-  .feat > div > p { font-size: 15px; color: var(--body); margin: 0; max-width: 26em; }
-  .feat .more { display: inline-block; margin-top: 14px; font-size: 13.5px; font-weight: 700; color: var(--blue); }
-  .feat.rev .txt { order: 2; }
-  .feat.rev .media { order: 1; }
+  /* ── 한 소단원을 지나는 순서(영상 → 레슨 → 지도 → 평가) ── */
+  .step { display: grid; grid-template-columns: 72px minmax(0, 5fr) minmax(0, 7fr); gap: 0 32px; padding: 52px 0; border-top: 1px solid var(--rule); align-items: start; }
+  .step:last-child { padding-bottom: 0; }
+  .step-no { font-family: var(--hand); font-size: 34px; line-height: 1; color: var(--blue); padding-top: 2px; }
+  .step h3 { font-size: 25px; line-height: 1.3; letter-spacing: -.03em; font-weight: 800; }
+  .step .txt p { color: var(--sub); margin-top: 12px; max-width: 27em; }
+  .step .txt .aside { font-size: 14.5px; color: var(--ink); font-weight: 600; }
+  .step .media { min-width: 0; }
+  /* 한 레슨 안의 순서(도입 → 실험 → 정리 → 문제) */
+  .lesson-flow { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; counter-reset: lf; max-width: 27em; }
+  .lesson-flow li { counter-increment: lf; border-top: 1.5px solid var(--ink); padding-top: 9px; font-size: 14px; line-height: 1.55; color: var(--sub); }
+  .lesson-flow b { display: block; color: var(--ink); font-size: 15px; font-weight: 800; }
+  .lesson-flow b::before { content: counter(lf) ". "; font-variant-numeric: tabular-nums; }
 
-  /* 옆으로 넘기는 스트립(스크롤 스냅) — 데스크톱은 화살표, 터치는 스와이프 */
+  /* 옆으로 넘기는 스트립(스크롤 스냅). 넓은 화면은 화살표, 터치는 쓸어 넘기기 */
   .strip-wrap { position: relative; }
-  .strip { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 6px 2px 14px; scrollbar-width: none; }
+  .strip { display: flex; gap: 16px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 0 0 6px; scrollbar-width: none; }
   .strip::-webkit-scrollbar { display: none; }
-  .slide { flex: 0 0 auto; scroll-snap-align: center; margin: 0; width: min(300px, 78vw); }
-  /* 랩 영상은 앱 화면의 제목부터 조작부까지를 같은 크기(390×462)로 잘라 낸 것이다. 흰 카드에 담고 아래는 살짝 흐려 "더 있다"로 읽히게 한다 */
-  .slide .art { position: relative; border-radius: 18px; overflow: hidden; background: #fff; border: 1px solid var(--line); box-shadow: var(--sh-card); aspect-ratio: 390 / 462; }
-  .slide .art video, .slide .art img { width: 100%; height: 100%; display: block; object-fit: cover; object-position: center top; }
-  .slide .art::after { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 44px; background: linear-gradient(180deg, rgba(255,255,255,0), #fff 92%); pointer-events: none; }
-  .slide figcaption { font-size: 13px; font-weight: 700; color: var(--body); margin-top: 9px; text-align: center; }
-  .slide.ph { width: min(236px, 64vw); }
-  .slide.ph .phone { width: 100%; padding: 7px; border-radius: 24px; }
-  .slide.ph .phone img { border-radius: 17px; }
-  .s-arrow { position: absolute; top: 40%; transform: translateY(-50%); width: 42px; height: 42px; border-radius: 999px; background: #fff; border: 1px solid var(--line); box-shadow: var(--sh-raise); display: none; align-items: center; justify-content: center; cursor: pointer; z-index: 2; color: #33404F; padding: 0; }
-  .s-arrow:hover { background: var(--bg); }
-  .s-arrow.prev { left: -16px; }
-  .s-arrow.next { right: -16px; }
-  @media (hover: hover) and (min-width: 900px) { .s-arrow { display: flex; } }
-  .strip-hint { font-size: 12.5px; color: var(--muted); text-align: center; margin: 2px 0 0; }
+  .slide { flex: 0 0 auto; scroll-snap-align: start; margin: 0; width: min(270px, 72vw); }
+  .slide.ph { width: min(224px, 60vw); }
+  .shot { border: 1px solid var(--rule); border-radius: 18px; overflow: hidden; background: #fff; }
+  .s-arrows { display: none; gap: 8px; margin-top: 14px; }
+  .s-arrow { width: 40px; height: 40px; border-radius: 10px; background: #fff; border: 1px solid var(--rule); display: grid; place-items: center; cursor: pointer; color: var(--ink); padding: 0; }
+  .s-arrow:hover { border-color: var(--ink); }
+  @media (hover: hover) and (min-width: 900px) { .s-arrows { display: flex; } }
+  .strip-hint { font-size: 13px; color: var(--faint); margin-top: 10px; }
   @media (hover: hover) and (min-width: 900px) { .strip-hint { display: none; } }
-
-  /* 걷기 지도 카드(피처 2 단일 미디어) */
-  .walkcard { border-radius: 20px; overflow: hidden; border: 1px solid var(--line); box-shadow: var(--sh-raise); background: #FBEFE4; }
-  .walkcard img { width: 100%; display: block; }
-  .media .cap { font-size: 13px; font-weight: 700; color: var(--body); margin-top: 10px; text-align: center; }
   /* 개념 영상 재생 화면(세로로 긴 실화면). 위쪽 영상 부분만 보이게 잘라 담는다 */
-  .vidphone { margin: 0 auto; width: min(280px, 72vw); }
-  .vidphone img { height: 470px; object-fit: cover; object-position: center top; }
-  .feat > div > p.feat-note { margin-top: 12px; font-size: 13.5px; font-weight: 700; color: var(--blue); }
+  .vidshot { width: min(300px, 100%); }
+  .vidshot img { height: 480px; width: 100%; object-fit: cover; object-position: center top; }
+  .walkshot { width: min(420px, 100%); border-radius: 14px; }
 
-  /* 학습 구조 4스텝 */
-  .flow { background: var(--stage); color: #fff; }
-  .flow .sec-eyebrow { color: #8FC0FF; }
-  .flow h2 { color: #fff; }
-  .flow .sec-sub { color: #B7C3D6; }
-  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; counter-reset: st; }
-  .stp { background: rgba(255,255,255,.055); border: 1px solid rgba(255,255,255,.09); border-radius: var(--r-lg); padding: 20px 18px; }
-  .stp i { counter-increment: st; font-style: normal; display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 999px; background: var(--blue); font-size: 13px; font-weight: 800; margin-bottom: 12px; }
-  .stp i::before { content: counter(st); }
-  .stp b { display: block; font-size: 16.5px; margin-bottom: 5px; letter-spacing: -.02em; }
-  .stp p { margin: 0; font-size: 13.5px; color: #AEBACD; }
-  .flow-note { margin-top: 22px; font-size: 14px; color: #8FC0FF; font-weight: 700; }
+  /* ── 차례(과학책 차례처럼: 로마 숫자, 단원 이름, 점선, 레슨과 영상 수) ── */
+  .curri { background: var(--wash); }
+  .toc-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 56px; }
+  .toc h3 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; padding-bottom: 12px; border-bottom: 2px solid var(--ink); display: flex; align-items: baseline; justify-content: space-between; }
+  .toc h3 small { font-size: 13.5px; font-weight: 600; color: var(--sub); }
+  .toc ol { list-style: none; margin: 0; padding: 0; }
+  .toc li { display: flex; align-items: baseline; gap: 10px; padding: 11px 0; border-bottom: 1px solid var(--rule); font-size: 15.5px; }
+  .toc .no { flex: none; width: 26px; font-weight: 700; color: var(--faint); }
+  .toc .t { font-weight: 600; }
+  .toc .dots { flex: 1; min-width: 16px; border-bottom: 1.5px dotted #B7BFC9; transform: translateY(-4px); }
+  .toc .n { flex: none; font-size: 13.5px; color: var(--sub); font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .toc-note { margin-top: 26px; font-size: 14.5px; color: var(--sub); }
+  .toc-note b { color: var(--ink); }
 
-  /* 커리큘럼 */
-  .curri-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-  .cur-card { border: 1px solid var(--line); border-radius: var(--r-xl); padding: 24px; background: #fff; box-shadow: var(--sh-card); }
-  .cur-card h3 { margin: 0 0 14px; font-size: 17px; display: flex; align-items: center; gap: 8px; }
-  .cur-card h3 s { text-decoration: none; font-size: 12px; font-weight: 800; color: var(--blue); background: var(--tint); padding: 4px 9px; border-radius: 999px; }
-  .cur-card ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 7px; }
-  .cur-card li { font-size: 14.5px; color: #33404F; display: flex; gap: 9px; }
-  .cur-card li b { color: var(--muted); font-weight: 700; min-width: 26px; }
-  .cur-note { font-size: 14px; color: var(--body); margin-top: 18px; }
-  .cur-note b { color: var(--blue); font-weight: 800; }
+  /* ── 가격·환불: 왼쪽에 값 하나를 크게, 오른쪽에 세 줄 ── */
+  .price-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 48px; align-items: start; }
+  .price-name { font-size: 15.5px; font-weight: 700; }
+  .price-now { font-size: clamp(64px, 8.4vw, 96px); line-height: 1; font-weight: 800; letter-spacing: -.045em; font-variant-numeric: tabular-nums; margin-top: 10px; }
+  .price-now span { font-size: .36em; font-weight: 700; letter-spacing: -.02em; margin-left: 4px; }
+  .price-was { margin-top: 12px; font-size: 15.5px; font-weight: 700; color: var(--blue-deep); }
+  .price-was s, .price-two s { color: var(--faint); font-weight: 500; }
+  .price-two { margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--rule); font-size: 15.5px; }
+  .price-two b { font-weight: 800; }
+  .price-note { margin-top: 12px; font-size: 13.5px; color: var(--faint); }
+  .price-facts { margin: 0; }
+  .price-facts div { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 0 16px; padding: 18px 0; border-top: 1px solid var(--rule); }
+  .price-facts div:first-child { border-top: 2px solid var(--ink); }
+  .price-facts dt { font-weight: 800; }
+  .price-facts dd { margin: 0; color: var(--sub); }
+  .price-facts + .textlink { display: inline-block; margin-top: 8px; font-size: 14.5px; }
 
-  /* 가격·환불 */
-  .price { background: var(--bg); }
-  .pcards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .pcard { background: #fff; border: 1px solid var(--line); border-radius: var(--r-xl); padding: 26px 24px; box-shadow: var(--sh-card); }
-  .pcard.hi { border: 1.6px solid var(--blue); position: relative; }
-  .pcard.hi::before { content: "핵심"; position: absolute; top: -11px; left: 22px; background: var(--blue); color: #fff; font-size: 11.5px; font-weight: 800; padding: 3px 10px; border-radius: 999px; }
-  .pcard h3 { margin: 0 0 10px; font-size: 18px; letter-spacing: -.02em; }
-  .pcard ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 9px; }
-  .pcard li { display: flex; gap: 8px; font-size: 14.5px; color: var(--body); }
-  .pcard li svg { flex: 0 0 auto; margin-top: 3px; color: var(--green); }
-  .plink { display: inline-block; margin-top: 14px; font-size: 13.5px; font-weight: 700; color: var(--blue); }
-  .plink:hover { text-decoration: underline; }
+  /* ── 세 단 글(안전) ── */
+  .cols3 { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px; }
+  .col { border-top: 1px solid var(--rule); padding-top: 18px; }
+  .col h3 { font-size: 19px; font-weight: 800; letter-spacing: -.02em; margin-bottom: 12px; }
+  .col p { font-size: 15px; line-height: 1.65; color: var(--sub); }
 
-  /* 안전 — 3카드(.vcard는 이 섹션 전용) */
-  .safe-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
-  .vcard { background: var(--bg); border: 1px solid rgba(231,234,238,.8); border-radius: var(--r-xl); padding: 26px 24px; }
-  .vcard h3 { font-size: 18.5px; margin: 0 0 8px; letter-spacing: -.02em; }
-  .vcard p { font-size: 14.5px; color: var(--body); margin: 0; }
-
-  /* FAQ */
-  .faq details { border-bottom: 1px solid var(--line); }
-  .faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 12px; padding: 18px 4px; font-size: 16px; font-weight: 700; }
+  /* ── 자주 묻는 질문 ── */
+  .faq-in { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); gap: 48px; align-items: start; }
+  .faq details { border-bottom: 1px solid var(--rule); }
+  .faq details:first-of-type { border-top: 2px solid var(--ink); }
+  .faq summary { cursor: pointer; list-style: none; display: flex; align-items: center; gap: 14px; padding: 18px 2px; font-size: 16.5px; font-weight: 700; }
   .faq summary::-webkit-details-marker { display: none; }
-  .faq summary::after { content: "+"; margin-left: auto; font-size: 20px; color: var(--muted); font-weight: 400; transition: transform .2s; }
+  .faq summary::after { content: "+"; margin-left: auto; font-size: 22px; line-height: 1; font-weight: 400; color: var(--faint); transition: transform .2s; }
   .faq details[open] summary::after { transform: rotate(45deg); }
-  .faq .a { padding: 0 4px 20px; font-size: 14.5px; color: var(--body); max-width: 46em; }
+  .faq .a { padding: 0 2px 22px; font-size: 15px; color: var(--sub); max-width: 40em; }
+  .faq .a a { color: var(--blue-deep); font-weight: 700; border-bottom: 1px solid currentColor; }
 
-  /* 마지막 CTA */
-  .final { background: linear-gradient(135deg, #3182F6 0%, #2B6FE3 55%, #1B64DA 100%); color: #fff; text-align: center; border-radius: 0; }
-  .final h2 { color: #fff; font-size: 32px; }
-  .final p { color: #D7E6FF; margin: 0 0 26px; font-size: 16px; }
-  .btn-white { background: #fff; color: var(--blue-press); box-shadow: 0 10px 26px rgba(11,37,84,.28); }
-  .btn-white:hover { background: #F2F7FF; }
-  .final small { display: block; margin-top: 14px; color: #BFD8FF; font-size: 13px; }
+  /* ── 맺음 ── */
+  .final { background: var(--stage); color: #fff; border-top: 0; }
+  .final-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: center; }
+  .final h2 { font-size: clamp(30px, 4.2vw, 48px); }
+  .final p { color: #B4BFCD; margin-top: 14px; font-size: 16.5px; }
+  .final .btn { margin-top: 30px; }
+  .final small { display: block; margin-top: 14px; color: #8E9AAA; font-size: 13.5px; }
+  .trail { width: 100%; max-width: 380px; height: auto; justify-self: end; }
 
-  /* 푸터 */
-  footer { background: #fff; border-top: 1px solid var(--line); padding: 34px 0 46px; }
-  .f-links { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13.5px; font-weight: 700; color: #33404F; margin-bottom: 16px; }
-  .f-links a:hover { color: var(--blue); }
-  .biz { font-size: 12.5px; color: var(--muted); line-height: 1.9; }
-  .biz b { font-weight: 700; color: #6B7684; }
-  .copy { margin-top: 12px; font-size: 12.5px; color: #B0B8C1; }
+  /* ── 꼬리말 ── */
+  footer { border-top: 1px solid var(--rule); padding: 34px 0 48px; }
+  .f-links { display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; font-weight: 700; margin-bottom: 18px; }
+  .f-links a:hover { color: var(--blue-deep); }
+  .biz { font-size: 12.5px; color: var(--faint); line-height: 1.9; }
+  .biz b { font-weight: 700; color: var(--sub); }
+  .copy { margin-top: 12px; font-size: 12.5px; color: #A9B1BC; }
 
-  /* ── 반응형 ── */
+  /* ── 좁은 화면 ── */
+  @media (max-width: 1180px) {
+    .hero-note, .hero-stick { display: none; }
+  }
   @media (max-width: 900px) {
-    .hero-in { grid-template-columns: 1fr; padding: 44px 20px 52px; gap: 30px; }
-    h1 { font-size: 36px; }
-    .hero-art { order: 2; }
-    .hero-art .phone img { height: 440px; }
-    .hero-stick { left: 2%; width: 104px; }
-    .pcards, .safe-grid { grid-template-columns: 1fr; }
-    .steps { grid-template-columns: 1fr 1fr; }
-    .curri-grid { grid-template-columns: 1fr; }
-    section { padding: 52px 0; }
-    h2 { font-size: 25px; }
-    /* 피처 행은 텍스트 → 미디어 순서로 쌓는다(rev 포함) */
-    .feat, .feat.rev { grid-template-columns: 1fr; gap: 18px; margin-top: 44px; }
-    .feat.rev .txt { order: 1; }
-    .feat.rev .media { order: 2; }
-    .feat h3 { font-size: 20px; }
-    .walkcard { max-width: 420px; margin: 0 auto; }
-    .media .cap { margin-top: 9px; }
+    body { font-size: 16px; }
+    .wrap { padding: 0 20px; }
+    .top-link { display: none; }
+    .hero-in { grid-template-columns: 1fr; gap: 40px; padding-top: 48px; padding-bottom: 60px; }
+    .hero-fig { justify-self: start; width: min(340px, 100%); }
+    .lead { font-size: 17px; }
+    .facts { display: flex; flex-wrap: wrap; gap: 2px 0; }
+    .facts span { white-space: nowrap; }
+    .facts span + span::before { content: none; }
+    .facts span:not(:last-child)::after { content: "·"; margin: 0 8px; color: var(--faint); }
+    .sec { padding: 64px 0; }
+    .sec-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 30px; }
+    .step { grid-template-columns: 1fr; gap: 0; padding: 40px 0; }
+    .step-no { font-size: 28px; margin-bottom: 6px; }
+    .step h3 { font-size: 22px; }
+    .step .media { margin-top: 26px; }
+    .toc-grid { grid-template-columns: 1fr; gap: 36px; }
+    .cols3 { grid-template-columns: 1fr; gap: 30px; }
+    .price-in { grid-template-columns: 1fr; gap: 34px; }
+    .price-facts div { grid-template-columns: 56px minmax(0, 1fr); }
+    .faq-in { grid-template-columns: 1fr; gap: 22px; }
+    .final-in { grid-template-columns: 1fr; gap: 34px; }
+    .trail { justify-self: start; max-width: 300px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    html { scroll-behavior: auto; }
+    .btn, .faq summary::after { transition: none; }
   }
 </style>
 </head>
 <body>
+
+<!-- 발자국 도장: 앱 정복 지도의 밑창 모양(#bsfp)과 같다. 발끝이 위쪽 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="fp" viewBox="-4 -6.4 8 12.8">
+    <path d="M0,-5.6 C1.8,-5.6 3.2,-4.4 3.2,-2.6 C3.2,-0.8 2.5,0.8 1.7,1.4 C1.2,1.8 -1.2,1.8 -1.7,1.4 C-2.5,0.8 -3.2,-0.8 -3.2,-2.6 C-3.2,-4.4 -1.8,-5.6 0,-5.6 Z"/><rect x="-2" y="2.9" width="4" height="2.7" rx="1.35"/>
+  </symbol>
+</svg>
 
 <header class="top">
   <div class="wrap top-in">
@@ -246,145 +270,150 @@
       <img src="/brand/favicon-32.png" alt="" width="26" height="26" />
       <span>스틱스텝</span>
     </a>
+    <a class="top-link" href="#curri">차례</a>
+    <a class="top-link" href="#price">가격·환불</a>
     <a class="top-cta" href="/">앱 열기</a>
   </div>
 </header>
 
-<!-- ── 히어로 ── -->
+<!-- ── 머리말: 가장 이 앱다운 것(직접 움직이는 실험)을 실화면으로 먼저 보여 준다 ── -->
 <div class="hero">
   <div class="wrap hero-in">
     <div>
-      <span class="eyebrow">학부모님을 위한 소개 페이지</span>
+      <p class="hero-for">학부모님께 드리는 소개</p>
       <h1>중학교 과학,<br /><em>한 걸음씩</em> 정복해요</h1>
-      <p class="lead">스틱스텝은 실험을 직접 움직여 보며 배우는 중학교 과학 학습 웹앱이에요.
-        레슨 하나를 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍혀요.</p>
-      <div class="chips">
-        <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>설치 불필요</span>
-        <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>로그인 없이 체험</span>
-        <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>자동결제 없음</span>
-        <span class="chip"><svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg>최신 개정 교육과정 반영</span>
-      </div>
+      <p class="lead">스틱스텝은 실험을 직접 움직여 보며 배우는 중학교 과학 학습 웹앱이에요. 레슨 하나를 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍혀요.</p>
       <div class="cta-row">
-        <a class="btn btn-blue" href="/">지금 3분만 둘러보기
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+        <a class="btn" href="/">지금 3분만 둘러보기
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
         </a>
-        <a class="btn btn-ghost" href="#price">가격·환불 안내</a>
-        <div class="cta-note">아이 폰·태블릿·컴퓨터 어디서든 브라우저로 바로 열려요. <b>stickstep.com</b></div>
+        <a class="textlink" href="#price">가격·환불 안내</a>
       </div>
+      <p class="facts"><span>설치 없이 브라우저에서</span><span>로그인 없이 체험</span><span>자동결제 없음</span><span>최신 개정 교육과정 반영</span></p>
     </div>
-    <div class="hero-art">
-      <div class="phone"><img src="/about/map.webp" alt="스틱스텝 홈 화면, 중1 과학 열 단원의 정복 지도" width="640" height="1371" /></div>
+    <figure class="hero-fig">
+      <div class="hero-stage">
+      <p class="hero-note" aria-hidden="true">직접<br />움직여 봐요
+        <svg width="70" height="34" viewBox="0 0 70 34" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6c14 18 34 24 58 18"/><path d="M52 16l11 8-13 6"/></svg>
+      </p>
       <img class="hero-stick" src="/sketch/splash/study.svg" alt="" aria-hidden="true" />
-    </div>
+      <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-heat.webp" aria-label="입자 운동 실험, 물의 온도를 올리자 입자들이 점점 빠르게 움직이는 모습"><source src="/about/lab-heat.mp4" type="video/mp4" /></video></div>
+      </div>
+      <figcaption><b>그림 1</b>온도를 올리면 물 입자가 빨라져요. 앱에서 실제로 조작한 화면이에요(중1 Ⅲ 열).</figcaption>
+    </figure>
   </div>
 </div>
 
-<!-- ── 다른 점(실물 미디어 피처 4행: 실험, 개념 영상, 정복 지도, 평가. 전부 실제 서비스 화면) ── -->
-<section class="value">
+<!-- ── 한 소단원을 지나는 순서: 영상 → 레슨 → 지도 → 평가. 화면은 전부 실제 서비스 화면 ── -->
+<section class="sec">
   <div class="wrap">
-    <p class="sec-eyebrow">스틱스텝이 다른 점</p>
-    <h2>외우기 전에, 먼저 경험하게 해요</h2>
-    <p class="sec-sub">말로만 설명하지 않을게요. 아래는 전부 지금 서비스에서 그대로 찍은 실제 화면이에요.</p>
+    <div class="sec-head">
+      <h2>외우기 전에,<br />먼저 경험하게 해요</h2>
+      <p>아이가 소단원 하나를 지나는 순서대로 보여 드릴게요. 아래 화면은 전부 지금 서비스에서 그대로 찍은 것이에요.</p>
+    </div>
 
-    <!-- 피처 1 · 실험(지금 앱에서 실제로 조작한 장면을 찍은 짧은 영상 스트립) -->
-    <div class="feat">
+    <div class="step">
+      <div class="step-no" aria-hidden="true">하나</div>
       <div class="txt">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 13V5.5a1.5 1.5 0 013 0V12m0-2.5a1.5 1.5 0 013 0V12m0-1a1.5 1.5 0 013 0v1.5m0-.5a1.5 1.5 0 013 0V15a7 7 0 01-7 7h-1.6a7 7 0 01-5.2-2.3L4 17.5c-1.2-1.4-.6-3 .8-3.4 1-.3 2 .1 2.6 1l.6.9"/></svg></div>
+        <h3>3분 개념 영상으로 먼저 훑어요</h3>
+        <p>소단원마다 3분 안팎의 개념 영상이 있어요. 손으로 그린 듯한 도해와 차분한 설명으로 핵심을 먼저 봐요. 영상은 정복 지도 위, 그 영상이 맡은 레슨 바로 앞에 놓여 있어서 순서대로 따라가기만 하면 돼요.</p>
+        <p class="aside">중1·중2 과학 모든 단원에 87편이 올라와 있어요.</p>
+      </div>
+      <div class="media">
+        <div class="shot vidshot"><img src="/about/video.webp" alt="개념 영상 재생 화면, 온도와 열평형 영상에서 온도 그래프와 입자 그림으로 열평형을 설명하는 장면" width="640" height="1371" loading="lazy" /></div>
+        <p class="figcap"><b>그림 2</b>개념 영상 「온도와 열평형」. 배속과 10초 이동으로 편하게 봐요.</p>
+      </div>
+    </div>
+
+    <div class="step">
+      <div class="step-no" aria-hidden="true">둘</div>
+      <div class="txt">
         <h3>직접 움직여 보며 배워요</h3>
-        <p>온도를 올리면 입자가 빨라지고, 풍선을 산 위로 옮기면 부풀어 올라요. 모든 개념은 아이가 직접 조작하는 실험에서 시작해요. 먼저 예측하고, 움직여 보고, 결과로 확인하니까 오래 남아요.</p>
+        <p>풍선을 산 위로 옮기면 부풀어 오르고, 스위치를 닫으면 전자가 움직여요. 모든 개념은 아이가 직접 조작하는 실험에서 시작해요. 먼저 예측하고, 움직여 보고, 결과로 확인하니까 오래 남아요.</p>
+        <ol class="lesson-flow" aria-label="한 레슨의 순서">
+          <li><b>도입</b>일상 속 질문과 스틱맨 만화로 "왜?"를 열어요.</li>
+          <li><b>실험</b>예측하고 움직여 보며 개념을 발견해요.</li>
+          <li><b>정리</b>방금 겪은 일에 이름을 붙여요.</li>
+          <li><b>문제</b>오개념을 짚는 해설과 함께 확인해요.</li>
+        </ol>
+        <p class="aside">한 레슨은 10분 안팎이에요. 하루 한 걸음이면 충분해요.</p>
       </div>
       <div class="media">
         <div class="strip-wrap">
-          <button class="s-arrow prev" type="button" aria-label="이전 실험 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
           <div class="strip" aria-label="실험 화면 모음, 옆으로 넘겨 보세요">
             <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-heat.webp" aria-label="입자 운동 실험, 물의 온도를 올리자 입자들이 점점 빠르게 움직이는 모습"><source src="/about/lab-heat.mp4" type="video/mp4" /></video></div>
-              <figcaption>온도와 입자 운동 · 중1 열</figcaption>
+              <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-balloon.webp" aria-label="압력과 부피 실험, 풍선을 바닷속과 높은 산으로 옮기자 크기가 달라지는 모습"><source src="/about/lab-balloon.mp4" type="video/mp4" /></video></div>
+              <figcaption><b>그림 3</b>압력과 기체의 부피 · 중1 Ⅵ</figcaption>
             </figure>
             <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-balloon.webp" aria-label="압력과 부피 실험, 풍선을 바닷속과 높은 산으로 옮기자 크기가 달라지는 모습"><source src="/about/lab-balloon.mp4" type="video/mp4" /></video></div>
-              <figcaption>압력과 기체의 부피 · 중1 기체의 성질</figcaption>
+              <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-moon.webp" aria-label="달의 위상 실험, 달을 궤도의 여러 자리로 옮기며 지구에서 본 모양을 사진으로 모으는 모습"><source src="/about/lab-moon.mp4" type="video/mp4" /></video></div>
+              <figcaption><b>그림 4</b>달의 위상 · 중1 Ⅶ</figcaption>
             </figure>
             <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-moon.webp" aria-label="달의 위상 실험, 달을 궤도의 여러 자리로 옮기며 지구에서 본 모양을 사진으로 모으는 모습"><source src="/about/lab-moon.mp4" type="video/mp4" /></video></div>
-              <figcaption>달의 위상 · 중1 태양계</figcaption>
+              <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-color.webp" aria-label="빛의 합성 실험, 빨강·초록·파랑 손전등을 켜자 겹친 곳의 색이 바뀌는 모습"><source src="/about/lab-color.mp4" type="video/mp4" /></video></div>
+              <figcaption><b>그림 5</b>빛의 합성 · 중2 Ⅲ</figcaption>
             </figure>
             <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-color.webp" aria-label="빛의 합성 실험, 빨강·초록·파랑 손전등을 켜자 겹친 곳의 색이 바뀌는 모습"><source src="/about/lab-color.mp4" type="video/mp4" /></video></div>
-              <figcaption>빛의 합성 · 중2 빛과 파동</figcaption>
+              <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-heart.webp" aria-label="심장 실험, 심방과 심실을 차례로 수축시키자 판막이 열리고 닫히며 혈액이 흐르는 모습"><source src="/about/lab-heart.mp4" type="video/mp4" /></video></div>
+              <figcaption><b>그림 6</b>심장과 판막 · 중2 Ⅵ</figcaption>
             </figure>
             <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-heart.webp" aria-label="심장 실험, 심방과 심실을 차례로 수축시키자 판막이 열리고 닫히며 혈액이 흐르는 모습"><source src="/about/lab-heart.mp4" type="video/mp4" /></video></div>
-              <figcaption>심장과 판막 · 중2 동물과 에너지</figcaption>
-            </figure>
-            <figure class="slide">
-              <div class="art"><video muted loop playsinline preload="none" poster="/about/lab-circuit.webp" aria-label="전기 회로 실험, 스위치를 닫자 전구가 켜지고 전자가 움직이는 모습"><source src="/about/lab-circuit.mp4" type="video/mp4" /></video></div>
-              <figcaption>전류와 전자의 이동 · 중2 전기와 자기</figcaption>
+              <div class="frame lab"><video data-lazy muted loop playsinline preload="none" poster="/about/lab-circuit.webp" aria-label="전기 회로 실험, 스위치를 닫자 전구가 켜지고 전자가 움직이는 모습"><source src="/about/lab-circuit.mp4" type="video/mp4" /></video></div>
+              <figcaption><b>그림 7</b>전류와 전자의 이동 · 중2 Ⅶ</figcaption>
             </figure>
           </div>
-          <button class="s-arrow next" type="button" aria-label="다음 실험 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
+          <div class="s-arrows">
+            <button class="s-arrow prev" type="button" aria-label="이전 실험 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+            <button class="s-arrow next" type="button" aria-label="다음 실험 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
+          </div>
         </div>
         <p class="strip-hint">옆으로 넘기면 다른 실험도 볼 수 있어요</p>
       </div>
     </div>
 
-    <!-- 피처 2 · 개념 영상(재생 화면 실화면) -->
-    <div class="feat rev">
+    <div class="step">
+      <div class="step-no" aria-hidden="true">셋</div>
       <div class="txt">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="3.5"/><path d="M10.2 9.2v5.6l4.8-2.8z" fill="currentColor"/></svg></div>
-        <h3>3분 개념 영상으로 먼저 훑어요</h3>
-        <p>소단원마다 3분 안팎의 개념 영상이 있어요. 손으로 그린 듯한 도해와 차분한 설명으로 핵심을 먼저 보고, 이어지는 레슨에서 직접 실험하며 확인해요. 영상은 정복 지도 위, 그 영상이 맡은 레슨 바로 앞에 놓여 있어서 순서대로 따라가기만 하면 돼요.</p>
-        <p class="feat-note">지금은 중1 과학 전 단원의 영상이 올라와 있고, 중2 과학도 차례로 열려요.</p>
-      </div>
-      <div class="media">
-        <div class="phone vidphone"><img src="/about/video.webp" alt="개념 영상 재생 화면, 온도와 열평형 영상에서 입자 그림과 온도 그래프로 열평형을 설명하는 장면" width="640" height="1371" loading="lazy" /></div>
-        <p class="cap">개념 영상 · 배속과 10초 이동으로 편하게 봐요</p>
-      </div>
-    </div>
-
-    <!-- 피처 3 · 정복 지도(걷기 실화면) -->
-    <div class="feat">
-      <div class="txt">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="19" r="2.4"/><circle cx="18" cy="5" r="2.4"/><path d="M8.2 17.6c3.2-1 4.8-2.8 5.4-5.2.5-2.2 1.6-4 4-5"/></svg></div>
         <h3>학교 진도 순서 그대로, 한 걸음씩</h3>
-        <p>중1·중2 과학 15개 대단원, 100개가 넘는 레슨이 학교에서 배우는 순서대로 이어져요. 레슨을 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍히고, 단원 정복률이 올라가요. 아이 눈에는 공부가 아니라 모험이에요.</p>
-        <a class="more" href="#curri">전체 커리큘럼 보기 ↓</a>
+        <p>중1·중2 과학 15개 대단원, 104개 레슨이 학교에서 배우는 순서대로 이어져요. 레슨을 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍히고, 단원 정복률이 올라가요. 아이 눈에는 공부가 아니라 모험이에요.</p>
+        <p><a class="textlink" href="#curri">전체 차례 보기</a></p>
       </div>
       <div class="media">
-        <div class="walkcard"><img src="/about/walkmap.webp" alt="정복 지도 화면, 레슨을 마친 캐릭터가 발자국을 남기며 다음 레슨으로 걸어가는 모습" loading="lazy" /></div>
-        <p class="cap">레슨을 마치고 돌아오면 캐릭터가 다음 걸음을 걸어요</p>
+        <img class="frame walkshot" src="/about/walkmap.webp" alt="정복 지도 화면, 레슨을 마친 캐릭터가 발자국을 남기며 다음 레슨으로 걸어가는 모습" loading="lazy" />
+        <p class="figcap"><b>그림 8</b>레슨을 마치고 돌아오면 캐릭터가 다음 걸음을 걸어요.</p>
       </div>
     </div>
 
-    <!-- 피처 4 · 평가·오답 관리(화면 스트립) -->
-    <div class="feat rev">
+    <div class="step">
+      <div class="step-no" aria-hidden="true">넷</div>
       <div class="txt">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11a3 3 0 013 3v13H8a3 3 0 01-3-3V4z"/><path d="M5 4v13a3 3 0 003 3"/><path d="M10 9.5l2.2 2.2L16.5 7"/></svg></div>
         <h3>문제와 평가까지, 끝까지 책임져요</h3>
         <p>대단원마다 160문항 문제 은행에서 20문항씩 새로 뽑는 단원 종합 평가로 학교 시험을 대비해요. 파트별 진단이 약한 곳을 짚어 주고, 틀린 문제는 오답노트에 자동으로 쌓여 해결할 때까지 따라다녀요.</p>
       </div>
       <div class="media">
         <div class="strip-wrap">
-          <button class="s-arrow prev" type="button" aria-label="이전 화면 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
           <div class="strip" aria-label="평가와 오답 관리 화면 모음, 옆으로 넘겨 보세요">
             <figure class="slide ph">
-              <div class="phone"><img src="/about/exam.webp" alt="단원 종합 평가 화면, 입자 운동 모형 그림을 보고 푸는 문항" loading="lazy" /></div>
-              <figcaption>단원 종합 평가 · 실전 20문항</figcaption>
+              <div class="shot"><img src="/about/exam.webp" alt="단원 종합 평가 화면, 그림을 보고 푸는 문항" loading="lazy" /></div>
+              <figcaption><b>그림 9</b>단원 종합 평가 · 실전 20문항</figcaption>
             </figure>
             <figure class="slide ph">
-              <div class="phone"><img src="/about/examdiag.webp" alt="시험 결과 화면, 75점, 파트별 진단에서 약한 파트를 짚어 주는 모습" loading="lazy" /></div>
-              <figcaption>파트별 진단 · 약한 곳 복습 연결</figcaption>
+              <div class="shot"><img src="/about/examdiag.webp" alt="시험 결과 화면, 파트별 진단에서 약한 파트를 짚어 주는 모습" loading="lazy" /></div>
+              <figcaption><b>그림 10</b>파트별 진단 · 약한 곳 복습 연결</figcaption>
             </figure>
             <figure class="slide ph">
-              <div class="phone"><img src="/about/quiz.webp" alt="레슨 퀴즈 오답 화면, 왜 틀렸는지 오개념을 짚는 해설 시트" loading="lazy" /></div>
-              <figcaption>오답 즉시 교정 · 오개념 해설</figcaption>
+              <div class="shot"><img src="/about/quiz.webp" alt="레슨 퀴즈 오답 화면, 왜 틀렸는지 오개념을 짚는 해설 시트" loading="lazy" /></div>
+              <figcaption><b>그림 11</b>오답 즉시 교정 · 오개념 해설</figcaption>
             </figure>
             <figure class="slide ph">
-              <div class="phone"><img src="/about/notebook.webp" alt="오답노트 화면, 틀린 문제가 자동으로 정리된 모습" loading="lazy" /></div>
-              <figcaption>오답노트 · 해결할 때까지 자동 정리</figcaption>
+              <div class="shot"><img src="/about/notebook.webp" alt="오답노트 화면, 틀린 문제가 자동으로 정리된 모습" loading="lazy" /></div>
+              <figcaption><b>그림 12</b>오답노트 · 해결할 때까지 자동 정리</figcaption>
             </figure>
           </div>
-          <button class="s-arrow next" type="button" aria-label="다음 화면 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
+          <div class="s-arrows">
+            <button class="s-arrow prev" type="button" aria-label="이전 화면 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14.5 5.5L8 12l6.5 6.5"/></svg></button>
+            <button class="s-arrow next" type="button" aria-label="다음 화면 보기"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.5 5.5L16 12l-6.5 6.5"/></svg></button>
+          </div>
         </div>
         <p class="strip-hint">옆으로 넘기면 다른 화면도 볼 수 있어요</p>
       </div>
@@ -392,115 +421,86 @@
   </div>
 </section>
 
-<!-- ── 학습 구조 ── -->
-<section class="flow">
+<!-- ── 차례 ── -->
+<section class="sec curri" id="curri">
   <div class="wrap">
-    <p class="sec-eyebrow">한 레슨의 구조</p>
-    <h2>도입부터 문제까지, 한 호흡으로</h2>
-    <p class="sec-sub">모든 레슨이 같은 리듬으로 진행돼요. 아이 혼자서도 길을 잃지 않아요.</p>
-    <div class="steps">
-      <div class="stp"><i></i><b>흥미 도입</b><p>일상 속 질문과 스틱맨 만화로 "왜?"를 먼저 열어요.</p></div>
-      <div class="stp"><i></i><b>직접 실험</b><p>예측하고, 움직여 보고, 결과를 확인하며 개념을 발견해요.</p></div>
-      <div class="stp"><i></i><b>개념 정리</b><p>방금 겪은 경험에 이름을 붙여 정리 카드로 새겨요.</p></div>
-      <div class="stp"><i></i><b>문제 풀이</b><p>오개념을 짚는 해설과 함께 확인 문제로 마무리해요.</p></div>
+    <div class="sec-head">
+      <h2>중1·중2 과학<br />전 단원이 열려 있어요</h2>
+      <p>15개 대단원을 학교에서 배우는 순서대로 담았어요. 대단원마다 단원 종합 평가가 함께 있어요.</p>
     </div>
-    <p class="flow-note">한 레슨은 10분 안팎이에요. 소단원을 시작할 때는 3분 개념 영상이 먼저 흐름을 잡아 줘요. 하루 한 걸음이면 충분해요.</p>
+    <div class="toc-grid">
+      <div class="toc">
+        <h3>중1 과학 <small>레슨 44 · 영상 28</small></h3>
+        <ol>
+          <li><span class="no">Ⅰ</span><span class="t">과학과 인류의 지속가능한 삶</span><span class="dots"></span><span class="n">레슨 5 · 영상 2</span></li>
+          <li><span class="no">Ⅱ</span><span class="t">생물의 구성과 다양성</span><span class="dots"></span><span class="n">레슨 10 · 영상 5</span></li>
+          <li><span class="no">Ⅲ</span><span class="t">열</span><span class="dots"></span><span class="n">레슨 5 · 영상 4</span></li>
+          <li><span class="no">Ⅳ</span><span class="t">물질의 상태 변화</span><span class="dots"></span><span class="n">레슨 6 · 영상 5</span></li>
+          <li><span class="no">Ⅴ</span><span class="t">힘의 작용</span><span class="dots"></span><span class="n">레슨 7 · 영상 4</span></li>
+          <li><span class="no">Ⅵ</span><span class="t">기체의 성질</span><span class="dots"></span><span class="n">레슨 5 · 영상 3</span></li>
+          <li><span class="no">Ⅶ</span><span class="t">태양계</span><span class="dots"></span><span class="n">레슨 6 · 영상 5</span></li>
+        </ol>
+      </div>
+      <div class="toc">
+        <h3>중2 과학 <small>레슨 60 · 영상 59</small></h3>
+        <ol>
+          <li><span class="no">Ⅰ</span><span class="t">물질의 특성</span><span class="dots"></span><span class="n">레슨 9 · 영상 8</span></li>
+          <li><span class="no">Ⅱ</span><span class="t">지권의 변화</span><span class="dots"></span><span class="n">레슨 9 · 영상 9</span></li>
+          <li><span class="no">Ⅲ</span><span class="t">빛과 파동</span><span class="dots"></span><span class="n">레슨 8 · 영상 8</span></li>
+          <li><span class="no">Ⅳ</span><span class="t">물질의 구성</span><span class="dots"></span><span class="n">레슨 6 · 영상 6</span></li>
+          <li><span class="no">Ⅴ</span><span class="t">식물과 에너지</span><span class="dots"></span><span class="n">레슨 6 · 영상 6</span></li>
+          <li><span class="no">Ⅵ</span><span class="t">동물과 에너지</span><span class="dots"></span><span class="n">레슨 6 · 영상 6</span></li>
+          <li><span class="no">Ⅶ</span><span class="t">전기와 자기</span><span class="dots"></span><span class="n">레슨 8 · 영상 8</span></li>
+          <li><span class="no">Ⅷ</span><span class="t">별과 우주</span><span class="dots"></span><span class="n">레슨 8 · 영상 8</span></li>
+        </ol>
+      </div>
+    </div>
+    <p class="toc-note"><b>중3 과학</b>도 준비하고 있어요. 준비되는 대로 앱에서 열려요.</p>
   </div>
 </section>
 
-<!-- ── 커리큘럼 ── -->
-<section id="curri">
+<!-- ── 가격·환불: 값은 core/purchase.ts와 같아야 한다(머리 주석) ── -->
+<section class="sec" id="price">
   <div class="wrap">
-    <p class="sec-eyebrow">커리큘럼</p>
-    <h2>중1·중2 과학 전 단원이 열려 있어요</h2>
-    <p class="sec-sub">중1·중2 과학 15개 대단원을 학교에서 배우는 순서대로 담았어요. 대단원마다 단원 종합 평가가 함께 있어요.</p>
-    <div class="curri-grid">
-      <div class="cur-card">
-        <h3><s>중1 과학</s>7개 대단원</h3>
-        <ul>
-          <li><b>Ⅰ</b>과학과 인류의 지속가능한 삶</li>
-          <li><b>Ⅱ</b>생물의 구성과 다양성</li>
-          <li><b>Ⅲ</b>열</li>
-          <li><b>Ⅳ</b>물질의 상태 변화</li>
-          <li><b>Ⅴ</b>힘의 작용</li>
-          <li><b>Ⅵ</b>기체의 성질</li>
-          <li><b>Ⅶ</b>태양계</li>
-        </ul>
-      </div>
-      <div class="cur-card">
-        <h3><s>중2 과학</s>8개 대단원</h3>
-        <ul>
-          <li><b>Ⅰ</b>물질의 특성</li>
-          <li><b>Ⅱ</b>지권의 변화</li>
-          <li><b>Ⅲ</b>빛과 파동</li>
-          <li><b>Ⅳ</b>물질의 구성</li>
-          <li><b>Ⅴ</b>식물과 에너지</li>
-          <li><b>Ⅵ</b>동물과 에너지</li>
-          <li><b>Ⅶ</b>전기와 자기</li>
-          <li><b>Ⅷ</b>별과 우주</li>
-        </ul>
-      </div>
+    <div class="sec-head">
+      <h2>구독이 아니에요,<br />한 번 내고 소장해요</h2>
     </div>
-    <p class="cur-note"><b>중3 과학</b>도 준비하고 있어요. 준비되는 대로 앱에서 열려요. 개념 영상은 중1 과학 전 단원에 올라와 있고, 중2 과학도 차례로 열려요.</p>
-  </div>
-</section>
-
-<!-- ── 가격·환불 ── -->
-<section class="price" id="price">
-  <div class="wrap">
-    <p class="sec-eyebrow">가격 · 환불</p>
-    <h2>구독이 아니에요, 문제집처럼 소장해요</h2>
-    <p class="sec-sub">매달 나가는 돈이 없도록 설계했어요. 프리미엄 결제는 정식 오픈과 함께 열리고, 금액은 앱 안 프리미엄 안내에서 확인할 수 있어요.</p>
-    <div class="pcards">
-      <div class="pcard">
-        <h3>무료로 시작해요</h3>
-        <ul>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>모든 대단원의 앞 세 레슨과 그 레슨의 개념 영상, 단원 종합 평가 1회가 무료예요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>로그인·결제 없이 지금 바로 시작할 수 있어요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>충분히 써 본 뒤에 결정하세요.</span></li>
-        </ul>
+    <div class="price-in">
+      <div>
+        <p class="price-name">중1 과학 또는 중2 과학, 한 학년 전체</p>
+        <p class="price-now">4,900<span>원</span></p>
+        <p class="price-was">얼리버드 할인가 <s>정가 7,900원</s></p>
+        <p class="price-two">두 학년을 함께 사면 <b>9,800원</b> <s>13,900원</s></p>
+        <p class="price-note">VAT 포함 가격이에요. 결제는 정식 오픈과 함께 열려요.</p>
       </div>
-      <div class="pcard hi">
-        <h3>프리미엄은 소장형이에요</h3>
-        <ul>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>중1 과학, 중2 과학처럼 학년 단위로 한 번만 결제해요. 한 학년 치가 문제집 한 권 값도 안 돼요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>구독·자동결제가 없어요. 몰래 갱신될 일이 없어요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>제공기간은 결제일부터 12개월, 이후에도 서비스가 제공되는 동안 무상으로 계속 이용해요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>새 콘텐츠가 추가되어도 모두 무료로 열려요.</span></li>
-        </ul>
-      </div>
-      <div class="pcard">
-        <h3>환불도 명확해요</h3>
-        <ul>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>결제 후 7일 이내, 이용을 시작하지 않은 상품은 전액 환불해요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>유료 레슨이나 개념 영상을 눌러 들어가면 이용을 시작한 것으로 보아 환불이 되지 않아요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>그래서 결제한 뒤 처음 들어갈 때, 앱이 들어갈지 한 번 더 물어봐요.</span></li>
-          <li><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12.5l5 5L20 6.5"/></svg><span>미성년자 결제는 반드시 보호자 동의가 필요해요.</span></li>
-        </ul>
-        <a class="plink" href="/refund.html">환불 정책 전문 보기 →</a>
+      <div>
+        <dl class="price-facts">
+          <div><dt>결제</dt><dd>한 번만 내요. 월 정기 결제도 자동 갱신도 없어요.</dd></div>
+          <div><dt>무료</dt><dd>모든 단원의 앞 세 레슨과 단원 평가 1회는 결제 없이 쓸 수 있어요.</dd></div>
+          <div><dt>환불</dt><dd>결제 후 7일 안에 이용 전이면 전액 환불해요. 유료 콘텐츠에 입장한 뒤에는 환불되지 않아요.</dd></div>
+        </dl>
+        <a class="textlink" href="/refund.html">환불 정책 전문 보기</a>
       </div>
     </div>
   </div>
 </section>
 
 <!-- ── 안전 ── -->
-<section>
+<section class="sec safe">
   <div class="wrap">
-    <p class="sec-eyebrow">안전 · 개인정보</p>
-    <h2>아이에게 안전한 환경이 기본이에요</h2>
-    <div class="safe-grid">
-      <div class="vcard">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"/><path d="M9 12l2.2 2.2L15.5 9.5"/></svg></div>
+    <div class="sec-head">
+      <h2>아이에게 안전한 환경이<br />기본이에요</h2>
+    </div>
+    <div class="cols3">
+      <div class="col">
         <h3>광고가 없어요</h3>
         <p>화면 어디에도 광고·외부 링크가 없어요. 학습 중 다른 곳으로 새지 않아요.</p>
       </div>
-      <div class="vcard">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="10" width="14" height="10" rx="2.5"/><path d="M8 10V7.5a4 4 0 018 0V10"/></svg></div>
+      <div class="col">
         <h3>개인정보를 거의 수집하지 않아요</h3>
         <p>로그인 없이도 학습할 수 있어요(기록은 기기에 저장). 로그인해도 프로필 사진은 저장하지 않고, 순위에는 닉네임과 점수만 보여요.</p>
       </div>
-      <div class="vcard">
-        <div class="vic"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2.4"/></svg></div>
+      <div class="col">
         <h3>쉬는 시간도 정해져 있어요</h3>
         <p>한 레슨은 10분 안팎이에요. 쉬는 시간 게임은 학습으로 모은 점수로 입장하고, 하루 입장 횟수가 정해져 있어 과몰입을 막아요.</p>
       </div>
@@ -508,51 +508,66 @@
   </div>
 </section>
 
-<!-- ── FAQ ── -->
-<section class="faq">
-  <div class="wrap narrow">
-    <p class="sec-eyebrow">자주 묻는 질문</p>
-    <h2>궁금해하실 것들을 모았어요</h2>
-    <details>
-      <summary>앱을 설치해야 하나요?</summary>
-      <div class="a">아니요. 브라우저에서 stickstep.com에 접속하면 바로 시작돼요. 폰에서는 한 손에 맞는 화면으로, 태블릿 가로 화면과 컴퓨터에서는 넓은 화면 배치로 자동으로 바뀌어요.</div>
-    </details>
-    <details>
-      <summary>어느 학년이 쓸 수 있나요?</summary>
-      <div class="a">지금은 중1·중2 과학 전 단원이 열려 있고, 중3 과학을 준비하고 있어요. 예비 중1(초6)의 선행에도, 시험 기간 단원 복습에도 맞아요.</div>
-    </details>
-    <details>
-      <summary>개념 영상은 어떻게 보나요?</summary>
-      <div class="a">정복 지도에서 영상 칸을 누르면 바로 재생돼요. 소단원마다 3분 안팎이고, 배속과 10초 앞뒤 이동을 쓸 수 있어요. 영상을 보고 나면 이어지는 레슨이 열리고, 이미 아는 내용이면 건너뛰고 레슨부터 시작해도 돼요. 지금은 중1 과학 전 단원의 영상이 올라와 있어요.</div>
-    </details>
-    <details>
-      <summary>무료로 어디까지 쓸 수 있나요?</summary>
-      <div class="a">모든 대단원의 앞 세 레슨과 그 레슨의 개념 영상, 단원 종합 평가 1회가 무료예요. 로그인 없이도 학습할 수 있고, 무료 범위만으로 학습 방식이 아이에게 맞는지 충분히 판단할 수 있게 열어 두었어요.</div>
-    </details>
-    <details>
-      <summary>결제는 어떻게 하나요? 자동으로 갱신되나요?</summary>
-      <div class="a">구독이 아니라 중1 과학, 중2 과학처럼 학년 단위로 한 번 결제하는 '소장' 방식이라 자동 갱신이 없어요. 유료 서비스 제공기간은 결제일부터 12개월이고, 그 뒤에도 서비스가 제공되는 동안 추가 비용 없이 계속 이용할 수 있어요. 미성년자 결제는 보호자 동의가 필요해요. 프리미엄 결제는 정식 오픈과 함께 열리고, 금액은 앱 안 프리미엄 안내에서 확인할 수 있어요.</div>
-    </details>
-    <details>
-      <summary>환불은 어떻게 되나요?</summary>
-      <div class="a">결제 후 7일 이내에는 이용을 시작하지 않은 상품을 전액 환불해 드려요. 다만 유료 레슨이나 개념 영상을 눌러 들어가면 이용을 시작한 것으로 보아 환불이 되지 않아요. 실수로 들어가는 일이 없도록, 결제한 뒤 유료 콘텐츠에 처음 들어갈 때 앱이 "입장하면 환불이 불가능합니다"라고 알리고 입장할지 한 번 더 물어봐요. 무료 레슨을 충분히 써 본 뒤에 결정해 주세요. 자세한 기준은 <a href="/refund.html" style="color:var(--blue);font-weight:700">환불 정책</a>에 정리돼 있어요.</div>
-    </details>
-    <details>
-      <summary>아이 학습 현황을 부모가 볼 수 있나요?</summary>
-      <div class="a">홈 화면의 정복 지도에서 단원별 정복률과 학습 흐름을 한눈에 볼 수 있어요. 학부모·선생님용 관리 기능(학급·과제)은 준비 중이에요. 궁금한 점은 support@stickstep.com으로 편하게 물어봐 주세요.</div>
-    </details>
+<!-- ── 자주 묻는 질문 ── -->
+<section class="sec faq">
+  <div class="wrap faq-in">
+    <h2>궁금해하실 것들을<br />모았어요</h2>
+    <div>
+      <details>
+        <summary>앱을 설치해야 하나요?</summary>
+        <div class="a">아니요. 브라우저에서 stickstep.com에 접속하면 바로 시작돼요. 폰에서는 한 손에 맞는 화면으로, 태블릿 가로 화면과 컴퓨터에서는 넓은 화면 배치로 자동으로 바뀌어요.</div>
+      </details>
+      <details>
+        <summary>어느 학년이 쓸 수 있나요?</summary>
+        <div class="a">지금은 중1·중2 과학 전 단원이 열려 있고, 중3 과학을 준비하고 있어요. 예비 중1(초6)의 선행에도, 시험 기간 단원 복습에도 맞아요.</div>
+      </details>
+      <details>
+        <summary>개념 영상은 어떻게 보나요?</summary>
+        <div class="a">정복 지도에서 영상 칸을 누르면 바로 재생돼요. 소단원마다 3분 안팎이고, 배속과 10초 앞뒤 이동을 쓸 수 있어요. 영상을 보고 나면 이어지는 레슨이 열리고, 이미 아는 내용이면 건너뛰고 레슨부터 시작해도 돼요. 중1·중2 과학 모든 단원에 영상이 올라와 있어요.</div>
+      </details>
+      <details>
+        <summary>무료로 어디까지 쓸 수 있나요?</summary>
+        <div class="a">모든 대단원의 앞 세 레슨과 그 레슨의 개념 영상, 단원 종합 평가 1회가 무료예요. 로그인 없이도 학습할 수 있고, 무료 범위만으로 학습 방식이 아이에게 맞는지 충분히 판단할 수 있게 열어 두었어요.</div>
+      </details>
+      <details>
+        <summary>결제는 어떻게 하나요? 자동으로 갱신되나요?</summary>
+        <div class="a">구독이 아니라 중1 과학, 중2 과학처럼 학년 단위로 한 번 결제하는 '소장' 방식이라 자동 갱신이 없어요. 유료 서비스 제공기간은 결제일부터 12개월이고, 그 뒤에도 서비스가 제공되는 동안 추가 비용 없이 계속 이용할 수 있어요. 미성년자 결제는 보호자 동의가 필요해요. 금액은 위 <a href="#price">가격 안내</a>에 있고, 프리미엄 결제는 정식 오픈과 함께 열려요.</div>
+      </details>
+      <details>
+        <summary>환불은 어떻게 되나요?</summary>
+        <div class="a">결제 후 7일 이내에는 이용을 시작하지 않은 상품을 전액 환불해 드려요. 다만 유료 레슨이나 개념 영상을 눌러 들어가면 이용을 시작한 것으로 보아 환불이 되지 않아요. 실수로 들어가는 일이 없도록, 결제한 뒤 유료 콘텐츠에 처음 들어갈 때 앱이 "입장하면 환불이 불가능합니다"라고 알리고 입장할지 한 번 더 물어봐요. 무료 레슨을 충분히 써 본 뒤에 결정해 주세요. 자세한 기준은 <a href="/refund.html">환불 정책</a>에 정리돼 있어요.</div>
+      </details>
+      <details>
+        <summary>아이 학습 현황을 부모가 볼 수 있나요?</summary>
+        <div class="a">홈 화면의 정복 지도에서 단원별 정복률과 학습 흐름을 한눈에 볼 수 있어요. 학부모·선생님용 관리 기능(학급·과제)은 준비 중이에요. 궁금한 점은 support@stickstep.com으로 편하게 물어봐 주세요.</div>
+      </details>
+    </div>
   </div>
 </section>
 
-<!-- ── 마지막 CTA ── -->
-<section class="final">
-  <div class="wrap">
-    <h2>오늘 저녁, 아이와 첫 걸음을 떼어 보세요</h2>
-    <p>설치도 가입도 없이, 지금 바로 첫 실험을 시작할 수 있어요.</p>
-    <a class="btn btn-white" href="/">스틱스텝 열기
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
-    </a>
-    <small>stickstep.com. 브라우저에서 바로 열려요</small>
+<!-- ── 맺음: 발자국이 깃발에 닿는다 ── -->
+<section class="sec final">
+  <div class="wrap final-in">
+    <div>
+      <h2>오늘 저녁, 아이와<br />첫 걸음을 떼어 보세요</h2>
+      <p>설치도 가입도 없이, 지금 바로 첫 실험을 시작할 수 있어요.</p>
+      <a class="btn" href="/">스틱스텝 열기
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <small>stickstep.com. 브라우저에서 바로 열려요</small>
+    </div>
+    <svg class="trail" viewBox="0 0 380 150" fill="#fff" aria-hidden="true">
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(24 118) rotate(78)" opacity=".22" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(72 132) rotate(70)" opacity=".3" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(116 100) rotate(64)" opacity=".4" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(164 108) rotate(60)" opacity=".52" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(204 72) rotate(56)" opacity=".66" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(252 76) rotate(54)" opacity=".8" />
+      <use href="#fp" x="-9" y="-14" width="18" height="28" transform="translate(288 40) rotate(50)" opacity=".94" />
+      <g transform="translate(338 14)" stroke="#fff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M0 46V0" fill="none" /><path d="M2 0h32l-9 10 9 10H2z" fill="#3182F6" />
+      </g>
+    </svg>
   </div>
 </section>
 
@@ -567,7 +582,7 @@
     </div>
     <div class="biz">
       <b>사업자 정보</b><br />
-      상호명: 과학드림 · 대표자명: 김정훈 · 사업자등록번호: 105-26-94462<br />
+      상호명: 과학드림 · 대표자명: 김정훈 · <span style="white-space:nowrap">사업자등록번호: 105-26-94462</span><br />
       통신판매업신고번호: 2026-경기시흥-2497<br />
       사업장 주소: 경기도 시흥시 시청로 25, 시티프론트561 507호<br />
       전화번호: 010-9556-5771 · 이메일: support@stickstep.com
@@ -577,15 +592,15 @@
 </footer>
 
 <script>
-  // 스트립 화살표(데스크톱 전용, 터치는 스와이프가 본선)
+  // 스트립 화살표(넓은 화면 전용, 터치는 쓸어 넘기기가 본선)
   document.querySelectorAll(".strip-wrap").forEach((w) => {
     const s = w.querySelector(".strip");
-    const step = () => ((s.querySelector(".slide")?.getBoundingClientRect().width ?? 300) + 14);
+    const step = () => ((s.querySelector(".slide")?.getBoundingClientRect().width ?? 270) + 16);
     w.querySelector(".s-arrow.prev")?.addEventListener("click", () => s.scrollBy({ left: -step(), behavior: "smooth" }));
     w.querySelector(".s-arrow.next")?.addEventListener("click", () => s.scrollBy({ left: step(), behavior: "smooth" }));
   });
   // 랩 영상: 화면에 절반 넘게 들어온 것만 받아서 튼다(여섯 편을 한꺼번에 받지 않는다). 자동 재생이 막힌 기기는 표지가 남고, 누르면 튼다.
-  const vids = [...document.querySelectorAll(".slide video")];
+  const vids = [...document.querySelectorAll("video[data-lazy]")];
   const play = (v) => { const p = v.play(); if (p && p.catch) p.catch(() => {}); };
   vids.forEach((v) => v.addEventListener("click", () => (v.paused ? play(v) : v.pause())));
   if ("IntersectionObserver" in window) {
