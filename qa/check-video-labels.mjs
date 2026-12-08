@@ -1,10 +1,11 @@
 // 지도 영상 칸의 이름표(.gv-label)가 지도 밖으로 나가거나 잘리거나 다른 것과 겹치는지 폭별로 잰다.
-//  PPORT=<preview 포트> node qa/check-video-labels.mjs [캡처 폴더]
+//  PPORT=<preview 포트> node qa/check-video-labels.mjs [캡처 폴더]   (운영 사이트: BASE=https://stickstep.com)
 //  운영 번들(npm run build 뒤 npm run preview)로 돈다: 영상 칸은 운영 번들에서 올라간 영상 전부가 보인다.
 //  폰 폭 여섯(320~430)과 넓은 화면 둘에서 중1, 중2의 모든 단원 지도를 넘기며 잰다. 몇 폭만 보려면 ONLY=375,390.
 import { chromium } from "playwright-core";
 import { mkdirSync } from "node:fs";
 const PORT = process.env.PPORT || 5882;
+const BASE = process.env.BASE || `http://localhost:${PORT}`; // 운영 사이트를 재려면 BASE=https://stickstep.com
 const OUT = process.argv[2] || "";
 if (OUT) mkdirSync(OUT, { recursive: true });
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -27,7 +28,7 @@ for (const [name, vp] of SIZES) {
   const p = await ctx.newPage();
   const errors = [];
   p.on("pageerror", (e) => errors.push(String(e).slice(0, 140)));
-  await p.goto(`http://localhost:${PORT}/`, { waitUntil: "networkidle" });
+  await p.goto(`${BASE}/`, { waitUntil: "networkidle" });
   await p.waitForSelector("#sc-splash");
   await p.mouse.click(vp.width / 2, vp.height / 2);
   const start = p.locator(".splash-foot button").first();
