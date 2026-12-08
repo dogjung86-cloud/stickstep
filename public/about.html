@@ -10,7 +10,8 @@
   · privacy.html 문법의 정적 단일 파일. 앱 코드와 무관하고, JS는 맨 아래 한 덩어리(스트립 화살표, 랩 영상 재생)뿐이다.
   · 디자인(2026-12-08 사용자 지시 "AI가 만든 티가 안 나게"): 흰 종이에 왼쪽 정렬 글과 실화면, 가는 줄과 여백으로만 나눈다. 굵게 쓰는 곳은 머리말
     하나(형광펜 밑줄, 손글씨 메모)다. 되돌리지 말 것: 그러데이션 배경, 알약 모양 배지와 체크 칩, 아이콘 타일, 그림자 달린 같은 모양 카드 묶음, 가운데 정렬.
-    순서 숫자("하나"~"넷")는 아이가 한 소단원을 지나는 실제 순서(영상 → 레슨 → 지도 → 평가)라서 붙인 것이다. 그림 번호는 과학책의 그림 번호 관례다.
+    순서 숫자(1~4, 본문 서체)는 아이가 한 소단원을 지나는 실제 순서(영상 → 레슨 → 지도 → 평가)라서 붙인 것이다. 그림 번호는 과학책의 그림 번호 관례다.
+    손글씨 서체는 머리말 메모 한 곳에만 쓴다(Single Day, 2026-12-08 사용자 선택. 처음의 Gaegu는 "AI 티가 난다"는 지적으로 바꿈. 순서 표시도 손글씨 "하나~넷"에서 숫자로 바꿈).
   · 이 페이지의 문구는 "한 걸음씩 정복하는 중학교 과학"(index.html의 검색 제목과 같다). 앱 첫 화면의 태그라인(core/brand.ts)은 사용자가 따로 정한 다른 문구다. 과학 말고 다른 과목은 적지 않는다(사용자 지시).
   · 가격 숫자는 가격·환불 구역(#price) 한 곳에만 적는다(2026-12-08 사용자 지시: "정확한 가격이 보이게". 그전에는 숫자 금지였다).
     정본은 core/purchase.ts다: 1과목 EARLY_BIRD.perSubject 4,900원(정가 PLAN_TIERS[0] 7,900원), 두 학년 9,800원(정가 PLAN_TIERS[1] 13,900원).
@@ -45,7 +46,7 @@
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/pretendard/1.3.9/variable/pretendardvariable-dynamic-subset.min.css" />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gaegu:wght@700&display=swap" />
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Single+Day&display=swap" />
 <style>
   :root {
     /* 배치: 흰 종이 위에 왼쪽 정렬 글과 실화면을 두 단으로. 가는 줄과 여백으로만 나누고, 굵은 것은 머리말 한 곳(형광펜 밑줄과 손글씨 메모)에만 쓴다. */
@@ -61,7 +62,7 @@
     --mark: #FFE066;
     --stage: #101823;
     --body-font: "Pretendard Variable", "Pretendard", -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", system-ui, sans-serif;
-    --hand: "Gaegu", "Nanum Pen Script", "Apple SD Gothic Neo", cursive;
+    --hand: "Single Day", "Apple SD Gothic Neo", cursive;
   }
   * { box-sizing: border-box; }
   html { scroll-behavior: smooth; }
@@ -112,7 +113,7 @@
   figcaption b, .figcap b { color: var(--ink); font-weight: 700; margin-right: 6px; }
   /* 손글씨 메모와 스틱맨: 이 페이지에서 손으로 쓴 느낌을 내는 유일한 자리 */
   .hero-stage { position: relative; }
-  .hero-note { position: absolute; left: -134px; top: 34%; width: 124px; margin: 0; font-family: var(--hand); font-size: 23px; line-height: 1.2; color: var(--blue-deep); transform: rotate(-5deg); text-align: right; }
+  .hero-note { position: absolute; left: -134px; top: 34%; width: 124px; margin: 0; font-family: var(--hand); font-size: 21px; line-height: 1.25; color: var(--blue-deep); transform: rotate(-5deg); text-align: right; }
   .hero-note svg { display: block; margin: 4px 0 0 auto; }
   /* study.svg는 흰 배경 원본이라 multiply로 흰 상자를 지운다 */
   .hero-stick { position: absolute; left: -116px; bottom: -2px; width: 112px; mix-blend-mode: multiply; pointer-events: none; }
@@ -126,7 +127,7 @@
   /* ── 한 소단원을 지나는 순서(영상 → 레슨 → 지도 → 평가) ── */
   .step { display: grid; grid-template-columns: 72px minmax(0, 5fr) minmax(0, 7fr); gap: 0 32px; padding: 52px 0; border-top: 1px solid var(--rule); align-items: start; }
   .step:last-child { padding-bottom: 0; }
-  .step-no { font-family: var(--hand); font-size: 34px; line-height: 1; color: var(--blue); padding-top: 2px; }
+  .step-no { font-size: 40px; line-height: 1; font-weight: 800; letter-spacing: -.03em; font-variant-numeric: tabular-nums; color: var(--blue); margin-top: -3px; }
   .step h3 { font-size: 25px; line-height: 1.3; letter-spacing: -.03em; font-weight: 800; }
   .step .txt p { color: var(--sub); margin-top: 12px; max-width: 27em; }
   .step .txt .aside { font-size: 14.5px; color: var(--ink); font-weight: 600; }
@@ -238,7 +239,7 @@
     .sec { padding: 64px 0; }
     .sec-head { grid-template-columns: 1fr; gap: 14px; margin-bottom: 30px; }
     .step { grid-template-columns: 1fr; gap: 0; padding: 40px 0; }
-    .step-no { font-size: 28px; margin-bottom: 6px; }
+    .step-no { font-size: 30px; margin: 0 0 8px; }
     .step h3 { font-size: 22px; }
     .step .media { margin-top: 26px; }
     .toc-grid { grid-template-columns: 1fr; gap: 36px; }
@@ -313,7 +314,7 @@
     </div>
 
     <div class="step">
-      <div class="step-no" aria-hidden="true">하나</div>
+      <div class="step-no" aria-hidden="true">1</div>
       <div class="txt">
         <h3>3분 개념 영상으로 먼저 훑어요</h3>
         <p>소단원마다 3분 안팎의 개념 영상이 있어요. 손으로 그린 듯한 도해와 차분한 설명으로 핵심을 먼저 봐요. 영상은 정복 지도 위, 그 영상이 맡은 레슨 바로 앞에 놓여 있어서 순서대로 따라가기만 하면 돼요.</p>
@@ -326,7 +327,7 @@
     </div>
 
     <div class="step">
-      <div class="step-no" aria-hidden="true">둘</div>
+      <div class="step-no" aria-hidden="true">2</div>
       <div class="txt">
         <h3>직접 움직여 보며 배워요</h3>
         <p>풍선을 산 위로 옮기면 부풀어 오르고, 스위치를 닫으면 전자가 움직여요. 모든 개념은 아이가 직접 조작하는 실험에서 시작해요. 먼저 예측하고, 움직여 보고, 결과로 확인하니까 오래 남아요.</p>
@@ -372,7 +373,7 @@
     </div>
 
     <div class="step">
-      <div class="step-no" aria-hidden="true">셋</div>
+      <div class="step-no" aria-hidden="true">3</div>
       <div class="txt">
         <h3>학교 진도 순서 그대로, 한 걸음씩</h3>
         <p>중1·중2 과학 15개 대단원, 104개 레슨이 학교에서 배우는 순서대로 이어져요. 레슨을 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍히고, 단원 정복률이 올라가요. 아이 눈에는 공부가 아니라 모험이에요.</p>
@@ -385,7 +386,7 @@
     </div>
 
     <div class="step">
-      <div class="step-no" aria-hidden="true">넷</div>
+      <div class="step-no" aria-hidden="true">4</div>
       <div class="txt">
         <h3>문제와 평가까지, 끝까지 책임져요</h3>
         <p>대단원마다 160문항 문제 은행에서 20문항씩 새로 뽑는 단원 종합 평가로 학교 시험을 대비해요. 파트별 진단이 약한 곳을 짚어 주고, 틀린 문제는 오답노트에 자동으로 쌓여 해결할 때까지 따라다녀요.</p>
