@@ -3,6 +3,8 @@
 // · 인물은 코드 그림 스틱맨(public/sketch/splash/study.svg, 시작 화면의 "공부하자!" 정착 컷) 그대로.
 // · 글은 index.html의 검색 제목과 같아야 한다("한 걸음씩 정복하는 중학교 과학"). 앱 첫 화면의 태그라인(core/brand.ts)과는 다르다. 과목 칩은 넣지 않는다(과학 전용).
 // · 글꼴은 앱과 같은 Pretendard(CDN). 받지 못하면 시스템 글꼴로 굽히니 결과를 눈으로 확인한다.
+// · 다시 구웠으면 그림 주소의 ?v= 숫자를 올린다: index.html(og:image, twitter:image), public/about.html(og:image).
+//   카카오톡은 미리보기 그림을 그림 주소로 따로 캐시해서, 파일만 덮어쓰면 옛 그림이 계속 나온다(2026-12-08 겪음, 그때 ?v=2).
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 

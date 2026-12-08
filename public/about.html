@@ -19,7 +19,7 @@
     개념 영상의 범위가 바뀌면 "중1 과학 전 단원 영상" 문구 세 곳(피처, 커리큘럼, FAQ)을 함께 고친다(2026-12-03: 중1 일곱 단원 28편 전부 공개, 중2는 아직).
   · 환불 카드와 FAQ의 "입장하면 환불이 불가능합니다" 안내는 앱의 유료 첫 입장 확인 시트(ui/paidUseGate.ts), refund.html 3절과 짝이다.
       PORT=<dev포트> node qa/make-about-labs.mjs       랩 조작 영상 여섯 편(lab-*.mp4와 표지 lab-*.webp)
-  · 공유 그림(og-image.png)은 node qa/make-og.mjs.
+  · 공유 그림(og-image.png)은 node qa/make-og.mjs. 다시 구우면 아래 og:image 주소와 index.html 두 곳의 ?v= 숫자를 함께 올린다(카카오톡은 그림 주소로 캐시한다).
 -->
 <meta property="og:type" content="website" />
 <meta property="og:locale" content="ko_KR" />
@@ -27,7 +27,7 @@
 <meta property="og:title" content="스틱스텝 소개, 한 걸음씩 정복하는 중학교 과학" />
 <meta property="og:description" content="실험을 직접 움직여 보며 한 걸음씩 정복하는 중학교 과학 학습 웹앱이에요." />
 <meta property="og:url" content="https://stickstep.com/about.html" />
-<meta property="og:image" content="https://stickstep.com/og-image.png" />
+<meta property="og:image" content="https://stickstep.com/og-image.png?v=2" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
 <meta property="og:image:alt" content="스틱스텝: 한 걸음씩 정복하는 중학교 과학" />
