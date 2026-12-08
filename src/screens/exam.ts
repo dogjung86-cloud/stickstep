@@ -7,7 +7,7 @@ import { haptic, HAPTIC } from "../core/haptics";
 import { makeAnswerPad, checkAnswer } from "../ui/mathKit";
 import { examForUnit, examById, drawFreshExamItems, noteOpts } from "../content/exams";
 import type { ExamDef, ExamItem } from "../content/exams";
-import { findUnit, unitProgress, findLesson, hasPassForUnit } from "../content/curriculum";
+import { findUnit, unitProgress, findLesson, hasPassForUnit, subjectOfUnit } from "../content/curriculum";
 import type { Unit } from "../content/curriculum";
 import { examRecordOf, isPremium, isReviewMode, recordExamResult, recordWrongNote, resolveWrongNote } from "../core/store";
 import { soleDefs, soleSvg } from "../ui/soleMap";
@@ -289,7 +289,8 @@ function buildExamScreen(def: ExamDef, unit: Unit, opts: ExamScreenOpts): Screen
     clear(footer);
     footer.appendChild(cta);
 
-    const step = el("div", { class: "pad ex-q" });
+    // ex-sci: 넓은 화면에서 과학 시험의 숫자판 자리를 바로잡는 규칙(wide.css)이 이 표식만 본다(다른 과목의 배치는 그대로 둔다)
+    const step = el("div", { class: subjectOfUnit(def.unitId) === "sci" ? "pad ex-q ex-sci" : "pad ex-q" });
     if (import.meta.env.DEV) {
       step.dataset.qid = it.id;
       step.dataset.type = it.type;

@@ -276,6 +276,11 @@
   html.wide .ex-q:has(.q-figure) > :nth-child(2) { grid-column: 1; grid-row: 2 / -1; margin-top: 8px; }
   html.wide .ex-q:has(.q-figure) > :nth-child(3) { grid-row: 2; margin-top: 8px; }
   html.wide .ex-q:has(.q-figure) > :nth-child(n + 4) { margin-top: 12px; }
+  /* 짝짓기 문항: 머리줄이 셋째 칸을 차지하면 보기 묶음의 줄이 정해지지 않아 맨 윗줄로 올라가고 발문이 아래로 밀린다. 머리줄 바로 아래 줄에 둔다 */
+  html.wide .ex-q:has(.q-figure) > .ex-opt-head + .opts { grid-row: 3; margin-top: 8px; }
+  /* 숫자 입력 문항(과학): 같은 까닭으로 숫자판이 맨 윗줄로 올라가 발문과 그림이 아래로 밀린다. 답 칸 바로 아래 줄에 둔다.
+     다른 과목 시험에도 같은 어긋남이 있지만 그쪽 배치는 건드리지 않는다(표식 .ex-sci 는 exam.ts 가 과학 시험에만 붙인다) */
+  html.wide .ex-q.ex-sci:has(.q-figure) > .ex-num-row + * { grid-row: 3; }
   html.wide .ex-q:has(.q-figure) .h1 { font-size: 26px; }
   html.wide .ex-q .q-figure-art svg, html.wide .ex-q .q-figure-art img { max-height: calc(100dvh - 330px); }
   html.wide .screen:has(.ex-q .q-figure) > .ex-footer { padding-left: calc(100% - var(--lq, 460px) - 22px); }
