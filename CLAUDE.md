@@ -572,7 +572,7 @@ src/
   영상 87, 단원별 수)는 앱과 같아야 하니 단원이나 영상을 더하면 차례를 함께 고친다.
 - **공유 그림을 다시 구우면 그림 주소의 `?v=` 숫자를 올린다**(지금 `?v=2`, 2026-12-08). 쓰는 곳은 index.html의 og:image·twitter:image와 public/about.html의 og:image, 그림은 `node qa/make-og.mjs`.
   카카오톡은 미리보기 그림을 그림 주소로 따로 캐시해서 파일만 덮어쓰면 옛 그림이 계속 나오고, 카카오 공유 디버거(developers.kakao.com/tool/debugger/sharing)의 캐시 초기화로도 그림은 지워지지 않는다(페이지 정보만 지운다).
-  주소를 바꿔 배포한 뒤 공유 디버거에서 https://stickstep.com 캐시를 초기화하고 새 채팅방에서 확인한다.
+  주소를 바꿔 배포한 뒤 공유 디버거에서 https://stickstep.com 과 http://stickstep.com 을 각각 조회해 og:image 가 새 주소인지 보고, 옛 주소인 쪽을 캐시 초기화한다(주소 형태마다 캐시가 따로다. 2026-12-08에는 https 쪽은 이미 새 주소였고 http://stickstep.com 에 옛 주소가 남아 있었다). 디버거는 창 폭이 좁으면 입력 칸이 사라지니 1280 폭쯤으로 연다. 확인은 새 채팅방에서 한다.
 - **첫 사용 플로우(2026-08-11 사용자 확정 — 설문 폐지)**: 스플래시 → "한번 둘러보기" →
   **바로 중1 과학 홈**(main.ts enterOnboarding이 기본값 중1·과학·하루 10분을 저장하고 goHome —
   학년은 홈 상단 세그로 전환). 구 학년·과목·학습량 설문(screens/onboarding.ts)은 배선 해제,
