@@ -40,6 +40,31 @@ const STEP_PATTERN = [0.24, -0.12, 0.66, 0.1, 0.46, -0.36, 0, -0.62];
 const SPLAY_SEQ = [6, -8, 8, -6];
 // 영상 칸(높이 44)에 선 캐릭터의 발 높이: 발자국에 설 때(중심 +8px)보다 이만큼 위, 곧 칸의 윗변에 올라선다.
 const TILE_DY = -30;
+// 영상 이름표와 지도 가장자리 사이에 남길 여백(px). 이름표가 화면 끝에 붙거나 그림자가 잘려 보이지 않게.
+const VID_LABEL_EDGE = 6;
+// 영상 칸과 이름표 사이 틈(video.css `.gm-vid.lab-r .gv-label { left: calc(100% + 8px) }`와 같은 값)
+const VID_LABEL_GAP = 8;
+
+/**
+ * 영상 이름표를 지도 안에 맞춘다(2026-12-08). 이름표는 칸 옆에 한 줄("영상 · 제목 · 3분")로 붙는데, 길 가운데 쪽 칸은
+ * 옆자리가 화면 반쪽뿐이라 폭 390px 아래 폰에서 긴 이름표가 화면 밖으로 나갔다(390px에서 11곳, 360px에서 25곳).
+ * 한 줄이 남은 자리에 들어가면 그대로 두고, 넘치면 두 줄(.two: 제목 위, "영상"과 상태 아래)로 접는다. 두 줄로도 넘치는
+ * 아주 좁은 폰(320px)의 긴 제목만 말줄임이 된다. 크기는 모두 확대 전 px(clientWidth, offsetWidth)로 잰다(넓은 화면의 zoom과 섞지 않는다).
+ * @param ratio 칸 가운데의 가로 자리(지도 폭에 대한 비, 0~1)
+ */
+function fitVideoLabel(tile: HTMLElement, gm: HTMLElement, ratio: number): void {
+  const lab = tile.querySelector<HTMLElement>(".gv-label");
+  const W = gm.clientWidth;
+  if (!lab || !W) return;
+  const cx = ratio * W;
+  const off = tile.offsetWidth / 2 + VID_LABEL_GAP;
+  const room = Math.floor((tile.classList.contains("lab-l") ? cx - off : W - cx - off) - VID_LABEL_EDGE);
+  lab.classList.remove("two");
+  lab.style.removeProperty("--gv-room");
+  if (lab.offsetWidth <= room) return;
+  lab.classList.add("two");
+  lab.style.setProperty("--gv-room", `${Math.max(64, room)}px`);
+}
 function splayOf(i: number): number {
   return SPLAY_SEQ[i % SPLAY_SEQ.length];
 }
@@ -58,6 +83,9 @@ export function homeScreen(
   let pendingVideoWalk: string | undefined;
   // 지금 지도의 영상 칸 다시 칠하기(영상 id → paint). 지도를 다시 그리지 않고 칸 상태만 고칠 때 쓴다.
   const tilePaints = new Map<string, () => void>();
+  // 지금 지도의 영상 이름표 맞추기(영상 id → fit). 칸의 상태 글("3분" → "봤어요")이 바뀌면 이름표 폭도 바뀌어 다시 맞춘다.
+  const tileFits = new Map<string, () => void>();
+  let labelWatch: ResizeObserver | null = null; // 지도 폭이 바뀌면(회전, 창 크기) 이름표를 다시 맞춘다. 지도를 다시 그릴 때 끊는다
   let cancelWalk: (() => void) | null = null; // 지도 재렌더·화면 이탈 시 타이머/rAF 정리
   let finishWalk: (() => void) | null = null; // 걷는 중 노드 탭 = 즉시 완주 처리(인터랙션 차단 금지)
   // 과목·학년 트랙 — 방금 학습한 단원이 있으면 그 단원의 과목·학년으로 따라간다.
@@ -534,6 +562,7 @@ export function homeScreen(
       tile.classList.toggle("part", part && !locked);
       small.textContent = locked ? "프리미엄" : seen ? "봤어요" : part ? "이어 보기" : videoMinutes(ep);
       tile.setAttribute("aria-label", `개념 영상, ${ep.title}, ${locked ? "프리미엄 이용권으로 열려요" : seen ? "다 본 영상" : part ? "보던 영상" : videoMinutes(ep)}`);
+      tileFits.get(ep.id)?.(); // 상태 글이 바뀌면 이름표 폭이 달라진다(자리를 잡기 전의 첫 칠하기에는 아직 없다)
     };
     paint();
     tilePaints.set(ep.id, paint);
@@ -577,6 +606,9 @@ export function homeScreen(
     cancelWalk?.();
     cancelWalk = null;
     finishWalk = null;
+    labelWatch?.disconnect();
+    labelWatch = null;
+    tileFits.clear();
     clear(mapHost);
     updateRailNext?.(u); // 데스크톱 레일 '이어서 학습' — 단원 전환·학년 전환·rebuild 전부 이 길을 지난다
     // 준비 중 단원 — 지도 대신 안내 카드
@@ -789,6 +821,23 @@ export function homeScreen(
         const ref = nb.length ? nb.reduce((a, q) => a + q.x, 0) / nb.length : p.x + 1;
         slotEls[i].classList.add(p.x <= ref ? "lab-r" : "lab-l");
       });
+      // 영상 이름표는 발자국 이름표보다 길어서("영상" 표시와 상태 글이 붙는다) 길 가운데 쪽 칸에서는 지도 밖으로 나갈 수 있다.
+      // 자리를 잡은 뒤 칸마다 남은 자리를 재서 맞춘다(fitVideoLabel). 글꼴이 늦게 오거나 지도 폭이 바뀌면 다시 맞춘다.
+      const fitAll = (): void => tileFits.forEach((fit) => fit());
+      points.forEach((p, i) => {
+        const tile = slotEls[i];
+        const id = tile.dataset.vid;
+        if (id && tile.classList.contains("gm-vid")) tileFits.set(id, () => fitVideoLabel(tile, gm, p.x / W));
+      });
+      if (tileFits.size) {
+        fitAll();
+        void document.fonts?.ready.then(fitAll);
+        if (typeof ResizeObserver !== "undefined") {
+          labelWatch?.disconnect();
+          labelWatch = new ResizeObserver(fitAll);
+          labelWatch.observe(gm);
+        }
+      }
       // 길은 영상 칸까지 모두 지나고, "걸어온 길"은 캐릭터가 선 자리(발자국이나 영상 칸)까지다.
       // 영상 칸에 선 캐릭터는 칸 위에 올라선다(TILE_DY만큼 위. 칸의 재생 표시를 가리지 않게).
       const dyOf = (s: number): number => (slotEls[s]?.classList.contains("gm-vid") ? TILE_DY : 0);
