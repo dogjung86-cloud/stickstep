@@ -357,6 +357,8 @@ src/
   160문항을 여덟 시험지(ExamDef.forms)로 미리 나눠 여덟 번 응시하는 동안 같은 문항이 나오지 않는다. 그림은 ui/examFigG2u7.ts(EXAM_GUIDE "g2u7 v3").
   **중1 Ⅱ(u2)도 2026-11-20에 같은 틀(v3)로 전면 재출제했다**: Claude API(Fable 5.2)로 냈고 범위는 미래엔 본문, 단위(μm)는 묻지 않는다(사용자 결정).
   그림은 ui/examFigU2.ts(EXAM_GUIDE "u2 v3").
+  **중1 Ⅲ(u3)도 2026-12-08에 같은 틀(v3)로 전면 재출제했다**: API 없이 세션 안에서 Fable 5.2로 냈고 범위는 미래엔 본문, 비열은 말과 크고 작음의 비교로만,
+  숫자 입력은 그래프나 표에서 읽는 다섯 문항뿐이다. 그림은 ui/examFigU3.ts, 같은 시험지에 두지 않을 짝은 qa/exam-u3-conflicts.json(EXAM_GUIDE "u3 v3").
 - 저작 가드 핵심: 그림 aria 정답 유출 금지 · 문항 자기완결 · 레슨 문구/보기 verbatim 재사용 금지 ·
   shuffle:false 첫 보기 정답 금지 · word↔mcq 정의문 유출 스캔 · 시험지 내 교차 유출 스캔 ·
   검산 감사(재풀이) 필수. QA 3종 = check-exam-*.mjs + e2e-exam-*.mjs(47검증) + shot-exam-figs-*.mjs.

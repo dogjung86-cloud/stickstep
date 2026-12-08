@@ -3,6 +3,8 @@
 // 이탈 미기록) ③ 은행 한 바퀴(seen 150/160) 후 리셋 — 직전 응시분(꼬리 20)은 계속 제외.
 // PORT=<포트> node qa/e2e-exam-fresh.mjs — dev 서버 필수(data-qid/data-ans가 dev 전용).
 // 부팅부·응답 헬퍼는 qa/e2e-exam-u3.mjs 관례를 그대로 계승한다.
+// [2026-12] 실플레이 구간(A~C)의 단원을 u3(열)에서 u6(기체의 성질)로 옮겼다. u3 풀이 여덟 시험지(ExamDef.forms)로 바뀌어
+//   레슨 은행 리셋 경계(C)를 더는 볼 수 없기 때문이다. u6도 레슨 5개에 32문항씩이라 검사 내용은 그대로다. D의 모듈 시뮬레이션은 u3(시험지 묶음)도 함께 돈다.
 import { chromium } from "playwright-core";
 import fs from "node:fs";
 
@@ -44,9 +46,9 @@ async function seed(state) {
   await W(600);
 }
 
-async function gotoU3ExamIntro() {
+async function gotoExamIntro() {
   await page.waitForSelector(".unit-tab", { timeout: 12000 });
-  await page.evaluate(() => [...document.querySelectorAll(".unit-tab")].find((t) => t.textContent.includes("열"))?.click());
+  await page.evaluate(() => [...document.querySelectorAll(".unit-tab")].find((t) => t.textContent.includes("기체의 성질"))?.click());
   await W(650);
   await page.waitForSelector(".screen.active .gm-node.exam", { timeout: 8000 });
   await page.evaluate(() => document.querySelector(".screen.active .gm-node.exam").click());
@@ -103,7 +105,7 @@ const overlap = (a, b) => { const s = new Set(a); return b.filter((x) => s.has(x
 // ═══════════ A. 연속 응시 2회 = 완전히 다른 시험지 ═══════════
 console.log("A. 연속 응시 무중복");
 await seed(BASE);
-await gotoU3ExamIntro();
+await gotoExamIntro();
 ok(
   await page.evaluate(() => [...document.querySelectorAll(".screen.active .ex-rule-s")].some((s) => s.textContent.includes("새 문제부터"))),
   "인트로 규칙에 무중복 안내 문구",
@@ -114,9 +116,9 @@ const A1 = await playExam();
 ok(A1.length === 20 && uniq(A1), "1회차 20문항·중복 없음");
 const st1 = await store();
 ok(
-  Array.isArray(st1.exams?.u3exam?.seen) && st1.exams.u3exam.seen.length === 20 && overlap(st1.exams.u3exam.seen, A1).length === 20,
+  Array.isArray(st1.exams?.u6exam?.seen) && st1.exams.u6exam.seen.length === 20 && overlap(st1.exams.u6exam.seen, A1).length === 20,
   "제출 후 출제 이력 20개 = 1회차 시험지",
-  JSON.stringify(st1.exams?.u3exam?.seen?.length),
+  JSON.stringify(st1.exams?.u6exam?.seen?.length),
 );
 
 await page.evaluate(() => document.querySelector(".screen.active .ex-retake").click());
@@ -126,7 +128,7 @@ ok(A2.length === 20 && uniq(A2), "2회차 20문항·중복 없음");
 const dup = overlap(A1, A2);
 ok(dup.length === 0, "1·2회차 시험지 완전 무중복", JSON.stringify(dup));
 const st2 = await store();
-ok(st2.exams.u3exam.seen.length === 40, "이력 누적 40개", String(st2.exams.u3exam.seen.length));
+ok(st2.exams.u6exam.seen.length === 40, "이력 누적 40개", String(st2.exams.u6exam.seen.length));
 
 // ═══════════ B. 중도 이탈은 이력 미기록 ═══════════
 console.log("B. 중도 이탈");
@@ -142,22 +144,22 @@ await W(400);
 await page.evaluate(() => document.querySelector(".screen.active .ex-quit-leave").click());
 await W(900);
 const stQuit = await store();
-ok(stQuit.exams.u3exam.seen.length === 40 && stQuit.exams.u3exam.attempts === 2, "그만두기 후 이력·응시 수 불변", JSON.stringify({ seen: stQuit.exams.u3exam.seen.length, att: stQuit.exams.u3exam.attempts }));
+ok(stQuit.exams.u6exam.seen.length === 40 && stQuit.exams.u6exam.attempts === 2, "그만두기 후 이력·응시 수 불변", JSON.stringify({ seen: stQuit.exams.u6exam.seen.length, att: stQuit.exams.u6exam.attempts }));
 
 // ═══════════ C. 레슨 은행 리셋 경계 — 균형·미출제 우선·직전 응시 제외가 함께 성립 ═══════════
 console.log("C. 리셋 경계");
 const poolMeta = await page.evaluate(async () => {
   const { examForUnit } = await import("/src/content/exams/index.ts");
-  const def = examForUnit("u3");
+  const def = examForUnit("u6");
   return { ids: def.pool.map((it) => it.id), lessonOf: Object.fromEntries(def.pool.map((it) => [it.id, it.lessonId])) };
 });
 const poolIds = poolMeta.ids;
-ok(poolIds.length >= 60, `u3 풀 크기 ${poolIds.length}`);
+ok(poolIds.length >= 60, `u6 풀 크기 ${poolIds.length}`);
 const preSeen = poolIds.slice(0, 150); // 풀 순서 = 레슨 블록 순 — 앞 레슨들은 전부 소진, 마지막 레슨만 10개 미출제
 const unseen10 = poolIds.slice(150);
 const tail20 = preSeen.slice(-20);
-await seed({ ...BASE, exams: { u3exam: { attempts: 1, best: 10, conquered: false, seen: preSeen } } });
-await gotoU3ExamIntro();
+await seed({ ...BASE, exams: { u6exam: { attempts: 1, best: 10, conquered: false, seen: preSeen } } });
+await gotoExamIntro();
 await page.evaluate(() => document.querySelector(".screen.active .btn.cta").click());
 await W(650);
 const C1 = await playExam();
@@ -183,9 +185,9 @@ const expectSeen = [
   ...C1,
 ];
 ok(
-  JSON.stringify(stC.exams.u3exam.seen) === JSON.stringify(expectSeen),
+  JSON.stringify(stC.exams.u6exam.seen) === JSON.stringify(expectSeen),
   "저장 이력 = 유지분 + 새 시험지(리셋 레슨 옛 이력 정리)",
-  `${stC.exams.u3exam.seen?.length} vs ${expectSeen.length}`,
+  `${stC.exams.u6exam.seen?.length} vs ${expectSeen.length}`,
 );
 await page.evaluate(() => document.querySelector(".screen.active .ex-retake").click());
 await W(700);
@@ -193,11 +195,11 @@ const C2 = await playExam();
 ok(overlap(C1, C2).length === 0, "리셋 직후 연속 응시도 무중복", JSON.stringify(overlap(C1, C2)));
 
 // ═══════════ D. 사이클 전 구간 불변식 — 풀 구성이 다른 시험 3종 모듈 시뮬레이션 ═══════════
-console.log("D. 사이클 시뮬레이션(u3·g2u5·m2u5)");
+console.log("D. 사이클 시뮬레이션(u6·u3·g2u5·m2u5)");
 const sim = await page.evaluate(async () => {
   const { examForUnit, drawFreshExamItems } = await import("/src/content/exams/index.ts");
   const out = [];
-  for (const unitId of ["u3", "g2u5", "m2u5"]) {
+  for (const unitId of ["u6", "u3", "g2u5", "m2u5"]) {
     const def = examForUnit(unitId);
     const lessonIds = [...new Set(def.pool.map((it) => it.lessonId))];
     const per = Math.floor(def.pick / lessonIds.length);
