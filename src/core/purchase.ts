@@ -225,7 +225,7 @@ async function sessionToken(): Promise<string | null> {
 }
 
 async function payApi(
-  fn: "pay-order" | "pay-confirm",
+  fn: "pay-order" | "pay-confirm" | "pay-refund",
   token: string,
   body: unknown,
 ): Promise<{ status: number; body: Record<string, unknown> | null }> {
@@ -252,6 +252,9 @@ interface EntitlementRow {
   subject_id: string;
   plan: string;
   expires_at: string | null;
+  /** 서버가 적은 이용 시작 시각(유료 첫 입장 확인). 이 값을 싣지 않은 응답(pay-confirm 등)에서는 undefined다. */
+  used_at?: string | null;
+  created_at?: string | null;
 }
 
 /** 서버 이용권 목록으로 기기 프리미엄 상태를 교체한다(만료 패스 집행 포함).
@@ -268,7 +271,39 @@ function applyEntitlements(rows: EntitlementRow[]): void {
   ];
   // 이용권이 사라진 과목(환불, 30일 패스 만료)의 첫 입장 확인은 지운다. 다시 사면 다시 묻는다(core/paidUse.ts).
   const paidUse = Object.fromEntries(Object.entries(getState().paidUse ?? {}).filter(([id]) => ids.includes(id)));
+  // 이용 시작은 서버에도 적힌다(entitlements.used_at, 2026-12-10 환불 버튼). 두 기록을 맞춘다:
+  // ① 서버에 있으면 기기에도 적는다(다른 기기에서 입장한 과목은 여기서 다시 묻지 않는다).
+  // ② 기기에만 있으면 서버로 보낸다(입장할 때 보낸 것이 망 사정으로 닿지 않은 경우). 다만 기기 기록이 지금 이용권보다
+  //    오래됐으면 환불하고 다시 사기 전의 흔적이므로 보내지 않고 지운다(새 이용권의 환불 권리를 지킨다).
+  const report: string[] = [];
+  for (const e of rows) {
+    if (!ids.includes(e.subject_id) || e.used_at === undefined) continue;
+    if (e.used_at) paidUse[e.subject_id] = paidUse[e.subject_id] ?? e.used_at;
+    else if (paidUse[e.subject_id]) {
+      const stale = !!e.created_at && Date.parse(paidUse[e.subject_id]) < Date.parse(e.created_at);
+      if (stale) delete paidUse[e.subject_id];
+      else report.push(e.subject_id);
+    }
+  }
   applySyncedState({ premium: ids.length > 0, premiumSubjectIds: ids, paidUse });
+  useReport = report.length > 0 ? reportPaidUse(report) : null;
+}
+/** 방금 applyEntitlements가 서버로 보낸 이용 시작 기록(없으면 null). 결제 내역은 이것이 닿은 뒤에 불러온다. */
+let useReport: Promise<boolean> | null = null;
+
+/** 이용 시작을 서버에 적는다(supabase/schema.sql mark_paid_use: 본인 이용권의 used_at을 한 번만 채운다).
+ *  환불 함수(pay-refund)가 이 기록으로 "이용 전"을 확인한다. 실패하면 false이고, 기기 기록이 남아 있어
+ *  다음 이용권 재조회(applyEntitlements)가 다시 보낸다. 로그인하지 않았거나 백엔드가 없으면 아무것도 하지 않는다. */
+export async function reportPaidUse(subjectIds: string[]): Promise<boolean> {
+  if (subjectIds.length === 0) return true;
+  if (!isAuthConfigured() || !currentUser()) return false;
+  try {
+    const c = await getSupabase();
+    const { error } = await c.rpc("mark_paid_use", { p_subjects: subjectIds });
+    return !error;
+  } catch {
+    return false;
+  }
 }
 
 /** 서버 이용권 재조회(로그인 직후 sync.ts fullSync·구매 복원이 호출) — 성공 여부만 반환.
@@ -277,6 +312,13 @@ export async function refreshEntitlements(): Promise<boolean> {
   if (!isAuthConfigured() || !currentUser()) return false;
   try {
     const c = await getSupabase();
+    // used_at·created_at은 환불 버튼(2026-12-10)과 함께 생긴 조회다. 운영 DB에 컬럼이 아직 없으면 옛 조회로 물러난다
+    // (컬럼 추가보다 앱이 먼저 배포돼도 이용권 복원이 죽지 않게. 학교 컬럼 조회와 같은 이유).
+    const full = await c.from("entitlements").select("subject_id, plan, expires_at, used_at, created_at");
+    if (!full.error && full.data) {
+      applyEntitlements(full.data as EntitlementRow[]);
+      return true;
+    }
     const { data, error } = await c.from("entitlements").select("subject_id, plan, expires_at");
     if (error || !data) return false;
     applyEntitlements(data as EntitlementRow[]);
@@ -530,4 +572,109 @@ export function resumePaymentConfirm(notify: (msg: string, ok: boolean) => void)
   window.setTimeout(() => {
     if (!attempted && readPending()) notify("로그인하면 결제가 자동으로 마무리돼요.", false);
   }, 12000);
+}
+
+// ---------- 결제 내역과 환불(2026-12-10, screens/orders.ts가 쓴다) ----------
+// 환불 자격과 금액은 전부 서버(supabase/functions/pay-refund)가 정한다. 여기는 그 답을 화면에 옮길 뿐이다.
+// 바로 환불되는 것은 환불 정책의 "단순 변심 환불"(결제 후 7일 이내, 이용 전 과목)뿐이고, 나머지는 메일 문의다.
+/** 과목별 환불 상태: 환불 가능 · 이용 시작(불가) · 기간 지남 · 환불 완료 · 메일 문의(자동으로 처리할 수 없는 경우). */
+export type RefundState = "refundable" | "used" | "expired" | "refunded" | "manual";
+export interface OrderView {
+  orderId: string;
+  plan: PlanId;
+  amount: number;
+  refundedAmount: number;
+  status: "paid" | "canceled";
+  approvedAt: string | null;
+  /** 환불 기한의 마지막 순간(결제일 다음 날부터 7일째 날의 끝, 한국 시간). */
+  deadline: string | null;
+  method: string | null;
+  receiptUrl: string | null;
+  /** 이 결제의 환불이 지금 처리 중이다(다른 창에서 눌렀거나 결제사 확인이 늦는 중). */
+  busy: boolean;
+  subjects: { id: string; name: string; state: RefundState }[];
+  /** refundByCount[k] = 환불 가능한 과목 가운데 k개를 환불할 때 돌려받는 금액. null이면 자동 계산 불가(메일 문의). */
+  refundByCount: (number | null)[];
+}
+export type OrdersOutcome = { r: "ok"; orders: OrderView[] } | { r: "login" } | { r: "unavailable" } | { r: "fail"; msg: string };
+export type RefundOutcome = { r: "ok"; amount: number } | { r: "login" } | { r: "fail"; msg: string };
+
+// DEV 스텁(기본 개발 서버: 결제가 즉시 해금 스텁이라 서버에 주문이 없다): 지금 가진 이용권으로 주문 한 건을 지어 보여 준다.
+// 환불하면 그 과목을 기기에서 잠그고 "환불 완료"로 남긴다(탭을 닫으면 사라진다). 실제 흐름은 ss.payreal="1".
+const devRefunded = new Set<string>();
+let devOrderIds: string[] = [];
+function devOrders(): OrderView[] {
+  const owned = (getState().premiumSubjectIds ?? []).filter((id) => SELLABLE_SUBJECTS.some((s) => s.id === id));
+  devOrderIds = [...new Set([...devOrderIds, ...owned])];
+  if (devOrderIds.length === 0) return [];
+  const unit = EARLY_BIRD.perSubject;
+  const used = getState().paidUse ?? {};
+  const subjects = devOrderIds.map((id) => ({
+    id,
+    name: SELLABLE_SUBJECTS.find((s) => s.id === id)?.name ?? id,
+    state: (devRefunded.has(id) ? "refunded" : used[id] ? "used" : "refundable") as RefundState,
+  }));
+  const can = subjects.filter((s) => s.state === "refundable").length;
+  const approved = Date.now() - 24 * 60 * 60 * 1000;
+  return [
+    {
+      orderId: "ss_dev_stub",
+      plan: "own",
+      amount: unit * devOrderIds.length,
+      refundedAmount: unit * devRefunded.size,
+      status: devRefunded.size === devOrderIds.length ? "canceled" : "paid",
+      approvedAt: new Date(approved).toISOString(),
+      deadline: new Date(approved + 7 * 24 * 60 * 60 * 1000).toISOString(),
+      method: "카드",
+      receiptUrl: null,
+      busy: false,
+      subjects,
+      refundByCount: Array.from({ length: can + 1 }, (_, k) => unit * k),
+    },
+  ];
+}
+
+/** 내 결제 내역(최근 30건)과 과목별 환불 가능 여부. */
+export async function listOrders(): Promise<OrdersOutcome> {
+  if (isDev && !devRealPay()) return { r: "ok", orders: devOrders() };
+  if (!isAuthConfigured() && !fakeUserId()) return { r: "unavailable" };
+  if (!fakeUserId() && !currentUser()) return { r: "login" };
+  const token = await sessionToken();
+  if (!token) return { r: "login" };
+  // 기기에만 남은 이용 시작 기록이 있으면 먼저 서버에 맞춘다(목록의 "이용 전"이 실제와 어긋나지 않게).
+  if (!fakeUserId()) {
+    await refreshEntitlements();
+    await useReport;
+  }
+  const res = await payApi("pay-refund", token, { action: "list" });
+  if (res.status === 401) return { r: "login" };
+  if (res.status !== 200 || !res.body?.ok || !Array.isArray(res.body.orders))
+    return { r: "fail", msg: String(res.body?.message ?? "결제 내역을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.") };
+  return { r: "ok", orders: res.body.orders as OrderView[] };
+}
+
+/** 환불(결제 취소). amount는 화면에 보여 준 환불 금액이고 서버가 다시 계산해 다르면 거절한다.
+ *  성공하면 환불한 과목의 이용권이 기기에서도 바로 사라진다. */
+export async function requestRefund(orderId: string, subjectIds: string[], amount: number): Promise<RefundOutcome> {
+  if (isDev && !devRealPay()) {
+    for (const id of subjectIds) devRefunded.add(id);
+    const left = (getState().premiumSubjectIds ?? []).filter((id) => !devRefunded.has(id));
+    applyEntitlements(left.map((id) => ({ subject_id: id, plan: "own", expires_at: null })));
+    return { r: "ok", amount };
+  }
+  const token = await sessionToken();
+  if (!token) return { r: "login" };
+  const res = await payApi("pay-refund", token, { action: "refund", orderId, subjectIds, expectedAmount: amount });
+  if (res.status === 401) return { r: "login" };
+  if (res.status !== 200 || !res.body?.ok) {
+    const msg =
+      res.status === 0
+        ? "네트워크에 연결되지 않았어요. 연결을 확인하고 결제 내역을 다시 열어 주세요."
+        : String(res.body?.message ?? "환불하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return { r: "fail", msg };
+  }
+  // 서버가 돌려준 남은 이용권으로 기기를 바꾼다(빈 목록도 그대로 반영한다: 마지막 과목을 환불하면 프리미엄이 꺼진다).
+  if (Array.isArray(res.body.entitlements)) applyEntitlements(res.body.entitlements as EntitlementRow[]);
+  else await refreshEntitlements();
+  return { r: "ok", amount: Number(res.body.amount ?? amount) };
 }

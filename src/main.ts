@@ -50,6 +50,7 @@ import "./styles/his.css";
 import "./styles/desktop.css";
 import "./styles/wide.css";
 import "./styles/school.css";
+import "./styles/refund.css";
 import { initWide } from "./core/wide";
 
 import { nav } from "./core/router";
@@ -180,6 +181,7 @@ function goTab(k: GnavKey): void {
         onOpenPolicy: openPolicy,
         onOpenRefund: openRefund,
         onOpenTerms: openTerms,
+        onOpenOrders: openOrders,
       }),
     );
     // 비로그인 유저의 마이 탭 = 로그인 유도 창구(2026-07-20 사용자 확정) — 마이 화면 위에
@@ -536,6 +538,14 @@ function openPolicy(): void {
  *  스플래시·페이월의 환불 링크는 정적 URL을 새 탭으로 직접 연다(policy.ts 헤더 주석 참조). */
 function openRefund(): void {
   nav.go(policyScreen(() => nav.back(), { file: "refund.html", title: "환불 정책" }));
+}
+
+/** 결제 내역 · 환불(2026-12-10): 마이 탭 메뉴 줄이 연다. 환불하면 마이 탭의 프리미엄 줄을 다시 그린다(onChanged).
+ *  화면은 동적 import(결제한 사람만 여는 화면이라 첫 번들에 싣지 않는다). */
+function openOrders(onChanged?: () => void): void {
+  void import("./screens/orders").then(({ ordersScreen }) =>
+    nav.go(ordersScreen({ onClose: () => nav.back(), onLogin: () => openLogin("back"), onOpenRefund: openRefund, onChanged })),
+  );
 }
 
 /** 이용약관: 마이 탭 legal 행과 로그인 화면 동의 고지가 쓴다(원본: public/terms.html, 2026-12-03). */

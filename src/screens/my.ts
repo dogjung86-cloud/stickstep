@@ -30,6 +30,8 @@ export function myScreen(o: {
   onOpenPaywall: (onUnlocked?: () => void) => void;
   onOpenPolicy: () => void;
   onOpenRefund: () => void;
+  /** 결제 내역 · 환불 화면(2026-12-10). 환불로 이용권이 바뀌면 onChanged를 부른다. */
+  onOpenOrders: (onChanged?: () => void) => void;
   onOpenTerms: () => void;
 }): Screen {
   const st = getState();
@@ -468,6 +470,7 @@ export function myScreen(o: {
   const menuRows: HTMLElement[] = [
     row({ ic: bootArt(lv.tier.id, 19), title: "스텝 장화 레벨", value: lv.tier.name, onClick: (b) => openSheet(bootSheet, b) }),
     premiumRow,
+    row({ ic: icon("coin", 17), title: "결제 내역 · 환불", onClick: () => o.onOpenOrders(refreshPremiumRow) }),
     row({ ic: icon("book", 17), title: "과제함", onClick: () => snack("학급·과제 기능은 준비 중이에요") }),
   ];
   // 넓은 화면 레이아웃(데스크톱 셸) 토글 — 행은 항상 만들고 CSS 미디어쿼리로 ≥1024px에서만 보인다.

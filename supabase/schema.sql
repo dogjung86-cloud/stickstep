@@ -115,6 +115,10 @@ create table if not exists public.orders (
   fail_code text,
   fail_message text,
   approved_at timestamptz,
+  refunded_subject_ids text[] not null default '{}', -- 환불한 과목(과목 단위 부분 환불, pay-refund 엣지 함수)
+  refunded_amount int not null default 0, -- 지금까지 돌려준 금액(원). 전부 환불되면 status = 'canceled'
+  canceled_at timestamptz, -- 전부 환불된 시각
+  refund_pending jsonb, -- 진행 중인 환불 하나({ids, amount, at, ents}). 잠금이자 중단된 환불을 이어 맞추는 근거
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );
@@ -126,6 +130,7 @@ create table if not exists public.entitlements (
   plan text not null check (plan in ('own', 'pass30')),
   expires_at timestamptz, -- null = 소장(기간 없음) · pass30 = 승인 시점 + 30일(만료 집행의 근거)
   order_id text references public.orders (order_id),
+  used_at timestamptz, -- 유료 콘텐츠에 처음 들어간 시각(유료 첫 입장 확인). 비어 있어야 환불할 수 있다(mark_paid_use가 채운다)
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
   primary key (user_id, subject_id)
@@ -148,6 +153,22 @@ drop trigger if exists entitlements_touch on public.entitlements;
 create trigger entitlements_touch
   before update on public.entitlements
   for each row execute function public.touch_updated_at();
+
+-- 환불 버튼(2026-12-10): 이 파일보다 먼저 만든 프로젝트는 migrations/2026-12-10-refund.sql을 실행한다(컬럼 추가 포함).
+-- 클라이언트는 entitlements를 고칠 수 없어서 본인 행의 used_at만 채우는 함수를 둔다. 한 번 채운 값은 바꾸지 않는다.
+create or replace function public.mark_paid_use(p_subjects text[])
+returns void
+language sql
+security definer set search_path = ''
+as $$
+  update public.entitlements
+     set used_at = now()
+   where user_id = (select auth.uid())
+     and subject_id = any (p_subjects)
+     and used_at is null;
+$$;
+revoke all on function public.mark_paid_use(text[]) from public, anon;
+grant execute on function public.mark_paid_use(text[]) to authenticated;
 
 -- ── 회원탈퇴: 본인 계정 완전 삭제 ──────────────────────────────────────
 -- anon 키(클라이언트)는 auth.users를 지울 수 없으므로 security definer 함수로 제공한다.

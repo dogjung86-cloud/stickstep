@@ -126,7 +126,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
 
 ## 서버 배포·스키마
 
-- 엣지 함수 소스 정본 = `supabase/functions/pay-order|pay-confirm/index.ts`(단일 파일, Deno).
+- 엣지 함수 소스 정본 = `supabase/functions/pay-order|pay-confirm|pay-refund/index.ts`(단일 파일, Deno).
   배포는 관리 API: `POST https://api.supabase.com/v1/projects/{ref}/functions/deploy?slug=<slug>`
   multipart(metadata{entrypoint_path:"index.ts", verify_jwt:false} + file). CORS·JWT는 함수 코드가 처리.
 - 테이블 정본 = `supabase/schema.sql`의 "결제" 블록(orders·entitlements·RLS·터치 트리거) —
@@ -136,6 +136,38 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
   결제창 미개시, [F] 판매 닫힘 시 CTA 잠금·시트 미개시·buyPremium closed).
   **라이브 전환 뒤에는 실서버 테스트 결제가 불가**하다(서버 시크릿이 live라 테스트 키 결제는 키 짝 가드가
   차단). 흐름 검증은 e2e 스텁으로, 실서버 검증은 실카드 소액 결제·취소로 한다.
+
+## 환불 버튼 (2026-12-10, pay-refund)
+
+- **무엇이 되나**: refund.html 2절의 단순 변심 환불만. 조건은 서버가 정한다: ① 내 주문이고 결제 완료(paid) ② 결제일 다음 날부터
+  세어 7일째 날의 끝(한국 시간)까지 ③ 그 과목의 이용권이 이 주문 것이고 `used_at`이 비어 있다(이용 전) ④ 주문의 키 모드가 지금
+  서버 시크릿과 같다(테스트 결제 주문은 라이브 키로 취소하지 않는다). 하나라도 어긋나면 그 과목은 화면에 사유만 보이고 메일로 안내한다.
+- **이용 시작의 서버 기록**: `entitlements.used_at`. 유료 첫 입장 확인에서 "입장할게요"를 누르면 기기 기록과 함께
+  RPC `mark_paid_use(p_subjects)`를 보낸다(응답을 기다리지 않는다. 영상은 누른 손길 안에서 재생해야 한다). 닿지 못한 기록은 다음
+  이용권 반영(`applyEntitlements`)과 결제 내역을 열 때 다시 보낸다. **남는 틈**: 이 요청만 골라 막고 유료 콘텐츠를 본 사람은 서버가
+  이용 전으로 안다(앱은 정적 번들이라 콘텐츠 자체를 서버가 내주지 않는다). 환불이 잦은 계정은 orders의 canceled_at으로 본다.
+- **금액**: 남은 과목을 전부 환불하면 남은 결제 금액 전부. 균일가(얼리버드, 30일 패스)는 결제 금액 ÷ 과목 수 × 환불 과목 수.
+  정가 사다리는 refund.html 4절대로 "남는 과목을 결제 당시 가격표로 다시 계산한 차액"인데, 주문 금액이 지금 가격표와 맞을 때만
+  자동 계산한다(가격표를 바꾼 뒤의 옛 주문은 전부 환불만 버튼으로 되고 일부 환불은 메일). **pay-refund의 PLAN_TIERS는 pay-order,
+  purchase.ts와 같은 값이어야 한다**(`node qa/check-pay-refund.mjs` [8]이 대조). 화면은 서버가 준 금액표를 보여 주고, 환불 요청에
+  그 금액을 실어 보내 서버 계산과 다르면 거절한다(409 `amount_mismatch`).
+- **돈이 두 번 나가지 않게**: `orders.refund_pending`을 비어 있을 때만 채우는 갱신이 잠금이다 → 이용권을 `used_at is null` 조건으로
+  먼저 지운다(확인과 회수가 한 번에) → 토스 취소(멱등 키 = 주문 번호 + 잠금 시각) → 원장 기록(`refunded_subject_ids`,
+  `refunded_amount`, 전부 환불이면 status 'canceled'와 canceled_at). 환불 누계는 더하지 않고 토스의 남은 금액(balanceAmount)에서
+  거꾸로 셈한다. 토스가 거절하면 이용권을 되돌린다. 응답이 끊기면 결제 조회(`GET /v1/payments/{paymentKey}`)로 실제 취소 여부를
+  보고 맞춘다. 그것도 끊기면 진행 표시가 남고(화면: "환불을 처리하고 있어요"), 90초 뒤 결제 내역을 여는 호출이 다시 맞춘다.
+- **배포 순서(지키지 않으면 화면이 실패 안내를 보인다)**: ① SQL `supabase/migrations/2026-12-10-refund.sql`(컬럼과 RPC, 여러 번
+  실행해도 같다) ② `pay-refund` 새 배포와 `pay-confirm` 재배포(verify_jwt=false) ③ 앱 배포. 앱은 컬럼이 없는 DB에서도 이용권
+  복원이 죽지 않게 옛 조회로 물러난다. 점검: `GET .../functions/v1/pay-refund` → `{"ok":true,"mode":"live"}`.
+  **2026-12-10 운영 반영**: SQL 실행 끝(컬럼 다섯과 mark_paid_use, anon은 실행 권한 없음), pay-refund v1 새 배포, pay-confirm v7 재배포.
+  점검 값 그대로 받았고, 토큰 없는 요청은 두 함수 모두 401 `login_required`다.
+- **검증**: `node qa/check-pay-refund.mjs`(서버 없이 함수 소스를 묶어 가짜 DB와 가짜 토스로 46검증: 상태 판정, 기한 경계, 금액,
+  거절, 응답 끊김, 원장 기록 실패, 동시 요청, pay-confirm 재지급 차단). **토스 실서버 취소는 시험하지 못했다**(라이브 키라 테스트
+  결제가 막혀 있다). 처음 확인되는 것은 본인 카드 결제 뒤 버튼으로 환불할 때다(위 표 ⑥의 "상점관리자 취소" 대신 이 버튼으로 한다).
+  화면은 `PORT=<dev 포트> node qa/e2e-refund.mjs [캡처 폴더]`(29검증: 개발 스텁 흐름, 서버 스텁으로 과목 고르기와 금액, 요청 바디, 거절 안내,
+  이용권 교체, 빈 내역과 실패 안내).
+- **DEV**: 개발 서버는 결제 스텁과 같은 문법으로, 지금 가진 과목으로 주문 한 건을 지어 보여 주고 환불하면 그 과목만 잠근다
+  (서버를 부르지 않는다). 실제 길은 `ss.payreal`="1".
 
 ## PG 심사 대응 (2026-08-14 — 토스 계약 담당자 필수질문 회신 세트)
 
@@ -166,8 +198,15 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
   매출전표 URL = receipt_url. 테스트 결제는 test_mode=true로 구분. 2026-11-10부터 test_mode는 **주문
   생성 시점**에 서버 모드로 기록한다(이전엔 승인 때만 기록, 대기 주문은 컬럼 기본값 true). 전환 전 주문은
   심사 기간 테스트 주문 26건(pending·test_mode true·결제 0건, entitlements 0행)이 전부다.
-- **환불 처리(수동, 취소 API 미구현)**: 토스 상점관리자에서 결제 취소 → entitlements에서 해당
-  과목 행 삭제(또는 expires_at를 과거로) → orders.status='canceled'로 갱신. 정책은 refund.html 정본.
+- **환불 버튼(2026-12-10, pay-refund 엣지 함수)**: 마이 탭 "결제 내역 · 환불"(screens/orders.ts) → 과목과 금액 확인 시트 →
+  `pay-refund`가 토스 결제 취소 API(`POST /v1/payments/{paymentKey}/cancel`, 부분 취소는 cancelAmount)를 부르고 이용권을 회수한다.
+  아래 "환불 버튼" 절이 정본이다. **버튼으로 되지 않는 환불(이용 시작 뒤의 회사 귀책, 미성년자 취소, 과오금, 기한 뒤)은 여전히 수동**:
+  토스 상점관리자에서 결제 취소 → entitlements에서 해당 과목 행 삭제 → orders의 `refunded_subject_ids`에 그 과목을 더하고
+  `refunded_amount`를 맞춘 뒤, 전부 환불이면 status='canceled'와 canceled_at(이 원장을 맞춰 두지 않으면 결제 내역 화면이
+  "메일로 문의" 상태로 보인다). 정책은 refund.html 정본.
+- **환불 뒤 재지급 구멍을 막았다(2026-12-10)**: 환불이 끝난 주문(status 'canceled')의 paymentKey로 pay-confirm을 다시 부르면
+  토스의 ALREADY_PROCESSED_PAYMENT가 성공 경로로 이어져 이용권이 다시 지급됐다(수동 환불 시절부터 열려 있던 길). 이제 409
+  `order_canceled`로 막고, 일부 환불된 주문은 환불한 과목을 재지급에서 뺀다.
 - 30일 패스 재구매(만료 후)는 정상 동작. **활성 패스 중 소장 업그레이드는 페이월이 "이용중"으로
   막는다** — 요청 들어오면 CS로 처리(백로그: 업그레이드 경로).
 - 빌링(자동결제) 상점아이디는 만들지 않았다 — 전 SKU 단건 결제(월구독 기각)라 일반 결제창만 연동.

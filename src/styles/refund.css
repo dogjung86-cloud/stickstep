@@ -1,0 +1,57 @@
+/* 결제 내역 · 환불 화면(screens/orders.ts, 2026-12-10). 접두 .rfd- (".ord-"는 순서 맞추기 스텝이 쓴다).
+   머리줄은 정책 화면과 같은 .obhead + .pol-htitle, 시트는 base.css의 .sheet / .scrim 틀을 그대로 쓴다. */
+.rfd { padding-top: 6px; }
+.rfd-list { display: flex; flex-direction: column; gap: 12px; }
+.rfd-empty { padding: 48px 0 20px; text-align: center; font-size: 14px; color: var(--n500); word-break: keep-all; }
+.rfd-login { display: block; }
+
+.rfd-card { background: var(--n0); border: 1px solid var(--n200); border-radius: var(--r-lg); box-shadow: var(--sh-card); padding: 15px 16px 14px; }
+.rfd-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.rfd-date { font-size: 12.5px; font-weight: 700; color: var(--n500); }
+.rfd-pill { flex: none; padding: 3px 9px; border-radius: var(--r-pill); font-size: 11.5px; font-weight: 800; }
+.rfd-pill.paid { background: var(--blue-tint); color: var(--blue); }
+.rfd-pill.part { background: #FFF4DB; color: #9A6B00; }
+.rfd-pill.done { background: var(--n100); color: var(--n600); }
+.rfd-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
+.rfd-title b { font-size: 16px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.rfd-title span { flex: none; font-size: 15px; font-weight: 800; color: var(--ink); }
+
+.rfd-subs { list-style: none; margin: 12px 0 0; padding: 0; border-top: 1px solid var(--n100); }
+.rfd-sub { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 10px 0; }
+.rfd-sub + .rfd-sub { border-top: 1px solid var(--n100); }
+.rfd-sub b { flex: none; font-size: 14px; font-weight: 700; color: var(--n800); }
+.rfd-sub span { font-size: 12.5px; font-weight: 600; color: var(--n500); text-align: right; word-break: keep-all; }
+.rfd-sub.refundable span { color: var(--blue); }
+.rfd-sub.refunded b { color: var(--n500); }
+
+.rfd-back { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0 2px; border-top: 1px solid var(--n100); font-size: 13px; color: var(--n600); }
+.rfd-back b { font-size: 14px; font-weight: 800; color: var(--ink); }
+
+.rfd-actions { display: flex; align-items: center; gap: 12px; margin-top: 10px; }
+.rfd-go { flex: 1; height: 44px; border-radius: var(--r-sm); background: var(--n0); border: 1px solid var(--n300); font-size: 14.5px; font-weight: 700; color: var(--ink); transition: transform .14s var(--spring-soft), background .18s; }
+.rfd-go:active { transform: scale(.965); background: var(--n50); }
+.rfd-receipt { flex: none; padding: 10px 4px; font-size: 13px; font-weight: 700; color: var(--n500); text-decoration: underline; text-underline-offset: 3px; }
+.rfd-busy { flex: 1; font-size: 12.5px; font-weight: 600; color: var(--n500); word-break: keep-all; }
+
+.rfd-foot { margin-top: 8px; padding: 4px 2px 24px; }
+.rfd-foot p { margin: 6px 0; font-size: 12.5px; line-height: 1.65; color: var(--n500); word-break: keep-all; }
+.rfd-foot a { color: var(--n600); text-decoration: underline; text-underline-offset: 3px; }
+.rfd-link { display: block; margin: 8px auto 0; padding: 8px 6px; background: none; font-size: 13px; font-weight: 700; color: var(--n600); text-decoration: underline; text-underline-offset: 3px; }
+.rfd-foot .rfd-link { margin-left: -6px; }
+
+/* 환불 확인 시트 */
+.rfd-sheet { z-index: 31; }
+.rfd-scrim { z-index: 30; }
+.rfd-sheet-title { font-size: 18px; font-weight: 800; color: var(--ink); line-height: 1.35; word-break: keep-all; }
+.rfd-picks { display: flex; flex-direction: column; gap: 8px; margin-top: 14px; }
+.rfd-pick { display: flex; align-items: center; gap: 11px; width: 100%; min-height: 50px; padding: 0 14px; border-radius: var(--r-sm); border: 1.5px solid var(--n200); background: var(--n0); text-align: left; font-size: 15px; font-weight: 700; color: var(--ink); transition: border-color .15s, background .15s; }
+.rfd-pick.on { border-color: var(--blue); background: var(--blue-tint); }
+.rfd-box { flex: none; display: grid; place-items: center; width: 22px; height: 22px; border-radius: 7px; border: 1.5px solid var(--n300); color: transparent; }
+.rfd-pick.on .rfd-box { border-color: var(--blue); background: var(--blue); color: #fff; }
+.rfd-sum { display: flex; align-items: baseline; justify-content: space-between; margin-top: 16px; padding: 13px 14px; border-radius: var(--r-sm); background: var(--n50); font-size: 13.5px; font-weight: 700; color: var(--n600); }
+.rfd-amt { font-size: 18px; font-weight: 900; color: var(--ink); }
+.rfd-fine { margin: 9px 2px 0; font-size: 12.5px; line-height: 1.6; color: var(--n500); word-break: keep-all; }
+.rfd-msg { min-height: 18px; margin: 10px 2px 8px; font-size: 12.5px; font-weight: 700; line-height: 1.5; color: var(--red); word-break: keep-all; }
+.rfd-confirm { display: block; }
+.rfd-cancel { display: block; width: 100%; margin-top: 6px; padding: 12px; border-radius: var(--r-md); background: none; font-size: 14px; font-weight: 700; color: var(--n500); }
+.rfd-cancel:disabled { opacity: .5; }

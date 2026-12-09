@@ -67,7 +67,10 @@ Deno.serve(async (req) => {
       order.plan === "pass30"
         ? new Date(new Date(approvedIso).getTime() + PASS30_DAYS * 24 * 60 * 60 * 1000).toISOString()
         : null;
+    // 환불한 과목은 다시 지급하지 않는다(부분 환불 뒤 성공 페이지를 다시 열거나 이 함수를 다시 불러도, pay-refund 2026-12-10).
+    const refunded = new Set((order.refunded_subject_ids ?? []) as string[]);
     const rows = (order.subject_ids as string[])
+      .filter((id) => !refunded.has(id))
       .filter((id) => {
         if (order.plan === "own") return true; // 소장은 항상 최상위 — 패스 위에 덮어써도 승격
         const e = cur.get(id);
@@ -81,12 +84,17 @@ Deno.serve(async (req) => {
     return !error;
   };
 
+  // 환불이 끝난 주문은 다시 승인하지 않는다. 이 관문이 없으면 아래 토스 승인이 "이미 처리된 결제"로 성공 경로에 합류해
+  // 환불한 과목의 이용권이 다시 지급된다(2026-12-10 환불 버튼을 만들며 찾음. 수동 환불 시절에도 열려 있던 길).
+  if (order.status === "canceled")
+    return json(409, { error: "order_canceled", message: "환불이 끝난 결제예요." });
+
   // 멱등: 이미 승인된 주문(성공 페이지 새로고침·이중 호출)은 지급을 보증한 뒤 결과만 다시 돌려준다.
   if (order.status === "paid") {
     const granted = await grant(order.approved_at ?? new Date().toISOString());
     return json(200, {
       ok: true,
-      subjects: order.subject_ids,
+      subjects: (order.subject_ids as string[]).filter((id) => !((order.refunded_subject_ids ?? []) as string[]).includes(id)),
       plan: order.plan,
       receiptUrl: order.receipt_url,
       entitlements: await activeEnts(),

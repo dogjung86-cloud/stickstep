@@ -9,7 +9,7 @@
 // 개발 서버에서는 기본으로 꺼 둔다(premium: true 시드로 유료 레슨을 바로 여는 기존 검사들의 계약을 지킨다).
 // 켜려면 sessionStorage "ss.paiduse"="1"(운영 번들에서는 늘 켜져 있다).
 import { getState, hasPaidPremium, isReviewMode, markPaidUse } from "./store";
-import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS, type SellableSubject } from "./purchase";
+import { ownedPremiumSubjectIds, reportPaidUse, SELLABLE_SUBJECTS, type SellableSubject } from "./purchase";
 import { passIdOfUnit } from "../content/curriculum";
 
 function gateOn(): boolean {
@@ -30,7 +30,11 @@ export function paidUsePending(unitIds: string[]): SellableSubject[] {
   return SELLABLE_SUBJECTS.filter((s) => want.has(s.id) && owned.has(s.id) && !seen[s.id]);
 }
 
-/** "입장할게요"를 눌렀다: 그 이용권들은 다시 묻지 않는다. */
+/** "입장할게요"를 눌렀다: 그 이용권들은 다시 묻지 않는다.
+ *  이용 시작은 서버에도 적는다(환불 함수가 "이용 전"을 확인하는 근거, purchase.ts reportPaidUse). 기다리지 않고 바로 이어 간다:
+ *  영상은 누른 손길 안에서 재생을 시작해야 해서 망 응답을 기다릴 수 없다. 닿지 않았으면 다음 이용권 재조회가 다시 보낸다. */
 export function confirmPaidUse(subjects: SellableSubject[]): void {
-  markPaidUse(subjects.map((s) => s.id));
+  const ids = subjects.map((s) => s.id);
+  markPaidUse(ids);
+  void reportPaidUse(ids);
 }
