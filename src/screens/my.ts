@@ -11,9 +11,10 @@ import { refreshWide } from "../core/wide";
 import { el } from "../core/dom";
 import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
-import { getState, currentStreak, setNickname, setSchool, isWideOff, setWideOff, isPremium, hasSubjectChoice } from "../core/store";
+import { getState, currentStreak, setNickname, setSchool, isWideOff, setWideOff, isPremium, hasSubjectChoice, getViewGrade } from "../core/store";
 import { onAuthChange, currentUser, pushNickname, signOut } from "../core/auth";
-import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS } from "../core/purchase";
+import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS, hasPass, salesOpen } from "../core/purchase";
+import { openParentShareSheet } from "../ui/parentShareSheet";
 import { SCHOOL_KINDS, SCHOOL_KIND_DEFAULT, SCHOOL_QUERY_MIN, SCHOOL_QUERY_MAX, cleanSchoolQuery, pushSchool, schoolAllowed, searchSchools, type School } from "../core/school";
 import { nickBlocked } from "../core/nickFilter";
 import { openSchoolRank } from "../ui/schoolRank";
@@ -471,6 +472,20 @@ export function myScreen(o: {
     row({ ic: bootArt(lv.tier.id, 19), title: "스텝 장화 레벨", value: lv.tier.name, onClick: (b) => openSheet(bootSheet, b) }),
     premiumRow,
     row({ ic: icon("coin", 17), title: "결제 내역 · 환불", onClick: () => o.onOpenOrders(refreshPremiumRow) }),
+    // 부모님께 소개하기(2026-12-10, ui/parentShareSheet.ts): 보내기 시트를 연다. 지금 공부하는 학년의 과학을 아직 사지 않았으면 그 과목을 싣는다.
+    // 판매가 닫혀 있으면 줄을 두지 않는다(받은 부모가 결제할 곳이 없다).
+    ...(salesOpen()
+      ? [
+          row({
+            ic: icon("share", 17),
+            title: "부모님께 소개하기",
+            onClick: () => {
+              const want = `sci-${getViewGrade()}`;
+              openParentShareSheet(elm, SELLABLE_SUBJECTS.some((s) => s.id === want) && !hasPass(want) ? [want] : []);
+            },
+          }),
+        ]
+      : []),
     row({ ic: icon("book", 17), title: "과제함", onClick: () => snack("학급·과제 기능은 준비 중이에요") }),
   ];
   // 넓은 화면 레이아웃(데스크톱 셸) 토글 — 행은 항상 만들고 CSS 미디어쿼리로 ≥1024px에서만 보인다.

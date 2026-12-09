@@ -17,6 +17,9 @@
     정본은 core/purchase.ts다: 1과목 EARLY_BIRD.perSubject 4,900원(정가 PLAN_TIERS[0] 7,900원), 두 학년 9,800원(정가 PLAN_TIERS[1] 13,900원).
     값을 바꾸거나 얼리버드를 끝낼 때 이 구역을 함께 고친다(끝나면 취소선과 "얼리버드 할인가"를 걷고 정가만 남긴다). 판 적 없는 값을 정가로 적지 않는다.
     FAQ와 다른 구역에는 숫자를 적지 않고 #price로 잇는다. 이 구역은 글을 늘리지 않는다(같은 날 지시: "단촐하게").
+  · 부모님께 소개하기(2026-12-10): 앱의 "부모님께 소개하기"(페이월 결제 버튼 아래, 마이 탭)가 이 페이지 주소에 ?ask=<과목 id>를 붙여 보낸다
+    (src/core/parentShare.ts). 그 주소로 열리면 머리말 위에 부모용 안내(#ask: 아이가 보고 싶어 하는 과목, 결제하는 순서)가 켜진다.
+    안내의 메뉴 이름(마이 탭 "프리미엄")은 앱과 같아야 하고, 가격 숫자는 여기에도 적지 않는다(#price로 잇는다).
   · '평생' 금지 → '소장' · 교과서/출판사 언급 금지 · "최신 개정 교육과정 반영"은 BRAND.note 문구 재사용.
   · 사업자 표기는 core/brand.ts BIZ_INFO와 값이 같아야 한다. 한쪽만 고치지 말 것.
   · 숫자는 앱과 같아야 한다: 대단원 15개, 레슨 104개, 차례의 단원별 레슨 수와 영상 수, 개념 영상 87편(중1 28, 중2 59. 2026-12-08), 평가 160문항 가운데 20문항.
@@ -91,6 +94,15 @@
   /* ── 머리말 ── */
   .hero-in { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: center; padding-top: 72px; padding-bottom: 84px; }
   .hero-for { font-size: 14.5px; font-weight: 700; color: var(--sub); margin-bottom: 18px; }
+  /* 부모님께 소개하기 머리말(?ask=): 왼쪽 파란 줄 하나로만 구분한다(상자, 배지, 그림자 없음). 켜지면 "학부모님께 드리는 소개" 줄을 대신한다. */
+  .ask { border-left: 3px solid var(--blue); padding: 2px 0 2px 18px; margin-bottom: 34px; max-width: 34em; }
+  .ask[hidden] { display: none; }
+  .ask-t { font-size: 20px; font-weight: 800; line-height: 1.4; color: var(--ink); word-break: keep-all; }
+  .ask-d { margin-top: 8px; font-size: 15px; line-height: 1.65; color: var(--sub); word-break: keep-all; }
+  .ask-how { margin: 12px 0 0; padding-left: 1.3em; font-size: 15px; line-height: 1.7; color: var(--ink); word-break: keep-all; }
+  .ask-how li + li { margin-top: 2px; }
+  .ask-n { margin-top: 12px; font-size: 14.5px; line-height: 1.65; color: var(--sub); word-break: keep-all; }
+  .ask-n .textlink { margin-left: 6px; white-space: nowrap; }
   h1 { font-size: clamp(40px, 6.1vw, 68px); line-height: 1.16; letter-spacing: -.045em; font-weight: 800; }
   h1 em { font-style: normal; background: linear-gradient(transparent 60%, var(--mark) 60% 93%, transparent 93%); padding: 0 .06em; margin: 0 -.06em; }
   .lead { font-size: 18.5px; line-height: 1.7; color: var(--sub); margin-top: 24px; max-width: 29em; }
@@ -282,6 +294,17 @@
   <div class="wrap hero-in">
     <div>
       <p class="hero-for">학부모님께 드리는 소개</p>
+      <!-- 부모님께 소개하기: 아이가 앱에서 보낸 주소(?ask=과목 id)로 열렸을 때만 맨 아래 스크립트가 켠다. 가격 숫자는 적지 않고 #price로 잇는다. -->
+      <aside class="ask" id="ask" aria-label="아이가 보낸 소개" hidden>
+        <p class="ask-t" id="ask-t">아이가 스틱스텝으로 공부해 보고 싶어 해요</p>
+        <p class="ask-d">아이가 앱에서 이 소개를 보냈어요. 어떤 앱인지 살펴보시고, 마음에 드시면 이렇게 결제하시면 돼요.</p>
+        <ol class="ask-how">
+          <li>아이가 쓰는 기기에서 스틱스텝을 열고 아이 계정으로 로그인해요.</li>
+          <li>마이 탭의 "프리미엄"에서 과목을 골라요.</li>
+          <li>보호자가 내용을 확인하고 카드나 간편결제로 결제해요.</li>
+        </ol>
+        <p class="ask-n">한 번만 결제하면 되고 월 정기 결제는 없어요. <a class="textlink" href="#price">가격·환불 보기</a></p>
+      </aside>
       <h1>중학교 과학,<br /><em>한 걸음씩</em> 정복해요</h1>
       <p class="lead">스틱스텝은 실험을 직접 움직여 보며 배우는 중학교 과학 학습 웹앱이에요. 레슨 하나를 마칠 때마다 정복 지도에 발자국이 한 걸음씩 찍혀요.</p>
       <div class="cta-row">
@@ -593,6 +616,23 @@
 </footer>
 
 <script>
+  // 부모님께 소개하기(앱 src/core/parentShare.ts 와 짝): 아이가 앱에서 보낸 주소에는 ?ask=<과목 id>(여럿이면 점으로 이음, 없으면 1)만 실려 온다.
+  // 그때만 머리말 위에 부모용 안내를 켠다. 과목 이름은 아래 표에 있는 과학 과목만 적는다(이 페이지는 다른 과목을 적지 않는다).
+  (() => {
+    const ask = new URLSearchParams(location.search).get("ask");
+    const box = document.getElementById("ask");
+    if (ask === null || !box) return;
+    const NAMES = { "sci-g1": "중1 과학", "sci-g2": "중2 과학" };
+    const names = [...new Set(ask.split("."))].map((id) => NAMES[id]).filter(Boolean);
+    if (names.length) {
+      const t = document.getElementById("ask-t");
+      const b = document.createElement("b");
+      b.textContent = names.join("과 ");
+      t.replaceChildren("아이가 ", b, "을 공부해 보고 싶어 해요");
+    }
+    box.hidden = false;
+    document.querySelector(".hero-for")?.setAttribute("hidden", "");
+  })();
   // 스트립 화살표(넓은 화면 전용, 터치는 쓸어 넘기기가 본선)
   document.querySelectorAll(".strip-wrap").forEach((w) => {
     const s = w.querySelector(".strip");

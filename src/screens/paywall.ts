@@ -35,6 +35,7 @@ import {
   type PlanId,
 } from "../core/purchase";
 import { hasSubjectChoice } from "../core/store";
+import { openParentShareSheet } from "../ui/parentShareSheet";
 import { BRAND, BIZ_INFO } from "../core/brand";
 import type { Screen } from "../core/router";
 import { stepMarkSvg } from "../ui/stepMark";
@@ -267,6 +268,21 @@ export function paywallScreen(opts: {
     openCheckout();
   });
 
+  // ── 부모님께 소개하기(2026-12-10, core/parentShare.ts + ui/parentShareSheet.ts) ──
+  // 카드를 쥔 사람은 부모라, 결제 버튼 바로 아래에서 고른 과목의 소개 링크를 보낸다. 누르면 보내기 시트
+  // (카카오톡, 문자, 링크 복사, 다른 앱)가 아래에서 올라온다. 판매가 닫혀 있거나 살 과목이 없으면 단추를 숨긴다(refresh).
+  const ask = el(
+    "button",
+    { class: "pwx-ask", attrs: { "aria-haspopup": "dialog" } },
+    el("span", { class: "pwx-ask-ic", html: icon("share", 15) }),
+    el("span", { text: "부모님께 소개하기" }),
+  );
+  ask.addEventListener("click", () => {
+    if (picked.size === 0) return;
+    haptic(HAPTIC.tap);
+    openParentShareSheet(elm, [...picked]);
+  });
+
   function openCheckout(): void {
     const n = picked.size;
     const total = priceOfPlan(plan, n);
@@ -436,9 +452,11 @@ export function paywallScreen(opts: {
       hint.textContent = "";
       cta.textContent = "모든 과목을 이용 중이에요";
       cta.disabled = true;
+      ask.hidden = true;
       return;
     }
     cta.disabled = false;
+    ask.hidden = !salesOpen();
     const firstName = sellable.find((s) => picked.has(s.id))?.name ?? "";
 
     // 과목 아래 안내 — 상태 우선순위: 얼리버드 균일가 → 패스 균일가 → 보유분 안내 → 묶음 사다리.
@@ -516,7 +534,7 @@ export function paywallScreen(opts: {
     ...BIZ_INFO.map((line) => el("span", { text: line })),
   );
   const body = el("div", { class: "scroll pad pwx-body" }, hero, subs, plans, card, fine, fineLink, biz, helper);
-  const footer = el("div", { class: "footer pwx-footer" }, cta, secure, restore);
+  const footer = el("div", { class: "footer pwx-footer" }, cta, ask, secure, restore);
   // id는 URL 해시 동기(main.ts syncHash — #/pricing)의 판별 근거.
   const elm = el("section", { class: "screen", attrs: { id: "sc-paywall" } }, head, body, footer);
   return { el: elm };
