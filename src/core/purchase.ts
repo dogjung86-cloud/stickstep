@@ -339,6 +339,11 @@ export type PurchaseOutcome =
 
 const PENDING_KEY = "ss.payPending"; // successUrl 복귀분의 승인 재료 — 승인 완료·확정 실패 시 제거
 const FAIL_KEY = "ss.payFail"; // failUrl 복귀 1회성 안내(세션)
+const PAID_SUBJECTS_KEY = "ss.paySubjects"; // 결제창으로 떠날 때 고른 과목(세션). 복귀한 화면이 어디로 갈지 정할 때만 읽는다
+
+/** 결제창 복귀의 종류와 그 주문에서 고른 과목 id(모르면 빈 배열).
+ *  성공이면 main.ts가 학습 지도로, 실패나 취소면 고른 과목을 그대로 둔 결제 화면으로 보낸다. */
+export type PayReturn = { ok: boolean; subjectIds: string[] };
 
 /** 프리미엄 구매(소장/30일 패스). 웹 = 토스 결제창(리다이렉트) — 성공 복귀는 successUrl 쿼리를
  *  capturePaymentReturn()이 접수하고 resumePaymentConfirm()이 승인까지 마친다.
@@ -391,6 +396,11 @@ export async function buyPremium(selection?: {
     } catch {
       /* 사생활 보호 모드 — successUrl 쿼리만으로도 승인 가능 */
     }
+    try {
+      sessionStorage.setItem(PAID_SUBJECTS_KEY, JSON.stringify({ orderId, subjectIds }));
+    } catch {
+      /* 무시: 없으면 성공 복귀는 보던 학년의 지도를, 실패 복귀는 기본 과목을 고른 결제 화면을 연다 */
+    }
     // 복귀 주소는 지금 페이지 주소로 만든다(auth.ts의 OAuth redirectTo와 같은 방식). 예전에는 origin 뒤에
     // BASE_URL을 붙였는데 운영 빌드의 BASE_URL은 "./"라 https://stickstep.com./?pay=ok 가 됐다. 끝에 점이 붙은
     // 주소는 다른 출처라 돌아온 페이지에 로그인 세션이 없어 승인을 하지 못한다(2026-12-08 판매를 열기 전에 찾음).
@@ -435,15 +445,16 @@ export async function restorePurchase(): Promise<RestoreOutcome> {
 // ---------- 결제창 복귀 처리(main.ts 부팅 최상단에서 호출) ----------
 /** successUrl/failUrl 쿼리를 접수하고 주소를 즉시 청소한다.
  *  반드시 initAuth보다 먼저 — failUrl의 ?code=…를 OAuth 코드 교환이 오인하는 사고 차단. */
-export function capturePaymentReturn(): void {
+export function capturePaymentReturn(): PayReturn | null {
   let usp: URLSearchParams;
   try {
     usp = new URLSearchParams(location.search);
   } catch {
-    return;
+    return null;
   }
   const pay = usp.get("pay");
-  if (!pay) return;
+  if (!pay) return null;
+  let result: PayReturn | null = null; // 재료가 빠진 성공 주소는 복귀로 치지 않는다(예전처럼 첫 화면)
   if (pay === "ok") {
     const paymentKey = usp.get("paymentKey");
     const orderId = usp.get("orderId");
@@ -454,6 +465,7 @@ export function capturePaymentReturn(): void {
       } catch {
         /* 무시 */
       }
+      result = { ok: true, subjectIds: paidSubjectsOf(orderId) };
     }
   } else {
     try {
@@ -465,11 +477,32 @@ export function capturePaymentReturn(): void {
     } catch {
       /* 무시 */
     }
+    result = { ok: false, subjectIds: paidSubjectsOf(usp.get("orderId")) };
+  }
+  try {
+    sessionStorage.removeItem(PAID_SUBJECTS_KEY);
+  } catch {
+    /* 무시 */
   }
   try {
     history.replaceState(null, "", location.pathname);
   } catch {
     /* 무시 */
+  }
+  return result;
+}
+
+/** 결제창으로 떠날 때 적어 둔 과목 목록. 복귀 주소에 주문 번호가 있으면 같은 주문일 때만 준다
+ *  (취소 복귀는 주문 번호가 없을 수 있다. 메모는 이 탭에서 방금 떠난 주문의 것이라 그대로 쓴다). 모르면 빈 배열. */
+function paidSubjectsOf(orderId: string | null): string[] {
+  try {
+    const raw = sessionStorage.getItem(PAID_SUBJECTS_KEY);
+    if (!raw) return [];
+    const v = JSON.parse(raw) as { orderId?: unknown; subjectIds?: unknown };
+    if ((orderId && v.orderId !== orderId) || !Array.isArray(v.subjectIds)) return [];
+    return v.subjectIds.filter((x): x is string => typeof x === "string");
+  } catch {
+    return [];
   }
 }
 

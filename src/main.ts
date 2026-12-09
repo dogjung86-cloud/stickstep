@@ -56,7 +56,7 @@ import { initWide } from "./core/wide";
 import { nav } from "./core/router";
 import { parseRoute, writeHash } from "./core/route";
 import type { AppRoute } from "./core/route";
-import { getState, completeLesson, setOnboarding, setViewSubject, setViewGrade, getViewSubject, isPremium, isReviewMode, setPremiumOverride, setAdminOverride, canSeeAllSubjects, hasSubjectChoice, isDone, setLastUnit, recentUnit } from "./core/store";
+import { getState, completeLesson, setOnboarding, setViewSubject, setViewGrade, getViewSubject, getViewGrade, isPremium, isReviewMode, setPremiumOverride, setAdminOverride, canSeeAllSubjects, hasSubjectChoice, isDone, setLastUnit, recentUnit } from "./core/store";
 // AI 튜터(질문하기, 스틱쌤)는 2026-12-03 사용자 결정으로 뺐다(범용 AI가 충분히 좋아져 유료 기능으로 둘 이유가 없다).
 // 배선만 풀었고 screens/tutor.ts, core/tutor.ts, styles/tutor.css 파일은 남겨 두었다. 되살리려면 이 커밋을 되돌린다.
 import { splashScreen } from "./screens/splash";
@@ -321,6 +321,15 @@ function enterFromRoute(r: AppRoute): void {
   }
 }
 
+/** 결제 성공 복귀 때 보일 학년. 보던 학년의 이용권을 샀으면(또는 산 과목을 모르면) 그 학년 그대로,
+ *  다른 학년 것만 샀으면 산 학년으로 간다(중1 지도를 보다가 중2 과학만 산 경우). 과목은 바꾸지 않는다. */
+function gradeAfterPayment(subjectIds: string[]): "g1" | "g2" {
+  const cur = getViewGrade();
+  const bought = subjectIds.map((id) => (id.endsWith("-g1") ? "g1" : id.endsWith("-g2") ? "g2" : null));
+  const first = bought.find((g): g is "g1" | "g2" => g !== null);
+  return !first || bought.includes(cur) ? cur : first;
+}
+
 let hashFromPop = false;
 // 폴백 — 크롬은 해시 이동도 popstate로 먼저 들어와 위에서 처리된다(hashFromPop이 이중 적용 차단).
 // popstate 없이 hashchange만 오는 환경을 위한 안전망.
@@ -519,9 +528,13 @@ function openLogin(afterLogin: "home" | "back" = "home"): void {
 
 /** 상품(프리미엄 안내) 화면 단독 진입 — 심사·공유용 URL(#/pricing)이 여는 경로(2026-08-14).
  *  기존 9곳 게이트 진입과 달리 맥락 문구 없이 기본 페이월을 연다. 닫기·구매 완료 모두 홈 복귀. */
+let pricingPick: string[] | undefined; // 결제 실패 복귀가 한 번 넘기는 "고르던 과목"(openPricing이 쓰고 비운다)
 function openPricing(): void {
+  const subjectIds = pricingPick;
+  pricingPick = undefined;
   nav.go(
     paywallScreen({
+      subjectIds,
       onLogin: () => openLogin("back"),
       onUnlocked: () => nav.back(),
       onClose: () => nav.back(),
@@ -692,7 +705,7 @@ tidyStaleWrongNotes();
 
 // 토스 결제창 복귀 접수 — 반드시 부팅 라우팅·initAuth보다 먼저(failUrl의 ?code=…를 OAuth 코드
 // 교환이 오인하지 않게 주소를 즉시 청소한다). 승인 실행은 아래 resumePaymentConfirm이 맡는다.
-capturePaymentReturn();
+const payReturn = capturePaymentReturn();
 // 주소 청소(replaceState)가 히스토리 방향 인덱스를 지웠을 수 있어 재스탬프(armHistory 항목 참조).
 try {
   history.replaceState({ ...((history.state as object | null) ?? {}), ssIdx: histIdx }, "");
@@ -714,6 +727,15 @@ if (devOpen && findLesson(devOpen)) {
   );
 } else if (bootRoute) {
   enterFromRoute(bootRoute); // 딥링크(#/pricing·#/login 등) — 스플래시를 건너뛰고 해당 화면으로(2026-08-14)
+} else if (payReturn?.ok) {
+  // 결제 성공 복귀는 첫 화면(스플래시)을 다시 보이지 않고 학습 지도로 바로 들어간다(2026-12-10 사용자 지시).
+  // 승인은 아래 resumePaymentConfirm이 로그인 복원 뒤에 하고, 끝나면 지도를 다시 그려 잠금을 푼다.
+  enterFromRoute({ k: "grade", g: gradeAfterPayment(payReturn.subjectIds) });
+} else if (payReturn) {
+  // 실패나 취소 복귀는 떠났던 결제 화면으로 돌아온다(같은 날 사용자 지시). 고르던 과목을 그대로 골라 두고,
+  // 사유 안내(취소했어요 등)는 아래 resumePaymentConfirm이 그 위에 띄운다. 닫으면 학습 지도다.
+  pricingPick = payReturn.subjectIds;
+  enterFromRoute({ k: "pricing" });
 } else {
   showSplash();
 }
@@ -770,7 +792,8 @@ function paySnack(msg: string, good: boolean): void {
 }
 resumePaymentConfirm((msg, ok) => {
   paySnack(msg, ok);
-  // 이용권이 방금 반영됐다면 열려 있는 홈 지도의 크라운 잠금을 즉시 다시 그린다(스플래시 등 다른
-  // 화면이면 건드리지 않는다 — 어차피 다음 홈 진입 때 새 상태로 그려진다).
-  if (ok && document.getElementById("sc-home")) goHome();
+  // 이용권이 방금 반영됐다면 떠 있는 홈 지도의 크라운 잠금을 즉시 다시 그린다. 홈이 맨 위에 있을 때만이다:
+  // 결제 성공 복귀는 지도로 바로 들어가므로(위 부팅 분기), 승인이 끝나기 전에 레슨이나 다른 화면을 열었을 수 있다.
+  // 그때 홈을 다시 깔면 보던 화면이 닫힌다. 다른 화면이면 건드리지 않는다(다음 홈 진입 때 새 상태로 그려진다).
+  if (ok && nav.depth === 1 && nav.top?.el.id === "sc-home") goHome();
 });

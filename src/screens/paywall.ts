@@ -53,6 +53,8 @@ export function paywallScreen(opts: {
   /** 이 페이월을 연 콘텐츠가 속한 이용권 id(예: "sci-g2"). 잠금이 과목별이라, 누른 레슨이나 평가의 과목을 처음부터 골라 둔다
    *  (판매 목록에 보이고 아직 갖지 않은 과목일 때만. 아니면 예전처럼 갖지 않은 첫 과목). */
   subjectId?: string;
+  /** 여러 과목을 처음부터 골라 둔다(결제 실패나 취소로 돌아왔을 때 고르던 과목 그대로). 살 수 있는 과목이 하나도 없으면 subjectId 규칙으로. */
+  subjectIds?: string[];
 }): Screen {
   const eb = earlyBirdActive();
   const close = el("button", { class: "backbtn", attrs: { "aria-label": "닫기" }, html: icon("x", 22) });
@@ -96,7 +98,8 @@ export function paywallScreen(opts: {
   const owned = new Set(ownedPremiumSubjectIds());
   const firstAvailable =
     sellable.find((s) => s.id === opts.subjectId && !owned.has(s.id)) ?? sellable.find((s) => !owned.has(s.id));
-  const picked = new Set<string>(firstAvailable ? [firstAvailable.id] : []);
+  const wanted = (opts.subjectIds ?? []).filter((id) => !owned.has(id) && sellable.some((x) => x.id === id));
+  const picked = new Set<string>(wanted.length ? wanted : firstAvailable ? [firstAvailable.id] : []);
   const count = el("span", { class: "pwx-scount" });
   const helper = el("div", { class: "helper", attrs: { role: "status", "aria-live": "polite" } });
   const subjectMsg = el("div", { class: "pwx-submsg", attrs: { role: "status", "aria-live": "polite" } });

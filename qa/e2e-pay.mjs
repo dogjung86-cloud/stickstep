@@ -3,8 +3,9 @@
 // [A] 페이월 CTA → 주문 확인 시트 계약(테스트 배지·동의 강제·BIZ_INFO·'평생' 0) + DEV 스텁 해금
 // [D] 비로그인 실플로우 게이트(ss.payreal) — "로그인하고 결제 진행" → 로그인 화면
 // [B] 실플로우 전체 왕복(ss.payreal + ss.payFakeUser + 엣지·SDK 스텁) — 주문 바디(guardianConsent·
-//     서버 금액) → requestPayment 파라미터 → successUrl 리다이렉트 → 부팅 승인 → 이용권 반영·스낵
-// [C] failUrl 복귀 — 취소 스낵 + 주소 청소(OAuth ?code 오인 차단)
+//     서버 금액) → requestPayment 파라미터 → successUrl 리다이렉트 → 부팅 승인 → 이용권 반영·스낵.
+//     성공 복귀는 첫 화면이 아니라 학습 지도로 바로 들어간다(2026-12-10). [B2]는 다른 학년 것만 샀을 때 그 학년 지도.
+// [C] failUrl 복귀 — 취소 스낵 + 주소 청소(OAuth ?code 오인 차단) + 떠났던 결제 화면으로 복귀(고르던 과목 그대로)
 // [E] 키 짝 가드(2026-11-10 라이브 전환): 서버가 mode_mismatch(503)를 주면 결제창을 열지 않고 시트에
 //     점검 안내만 띄운다(SDK 미요청·승인 재료 미생성). [P]는 폴백 키 제거·가드 존재를 소스로 확인한다.
 // [F] 판매 스위치 닫힘(ss.sales="0" = 운영 SALES_OPEN false 시점): CTA "곧 판매를 시작해요" 잠금·시트 미개시·
@@ -254,10 +255,25 @@ async function openSheet(page) {
   await openSheet(page);
   await page.evaluate(() => document.querySelector(".pwx-consent input").click());
   await page.evaluate(() => document.querySelector(".pwx-paybtn").click());
-  // successUrl 리다이렉트 → 새 부팅 → 스플래시 위에서 자동 승인 → 성공 스낵
+  // successUrl 리다이렉트 → 새 부팅 → 학습 지도로 바로 진입(첫 화면 없음) → 자동 승인 → 성공 스낵
   await page.waitForSelector(".pay-snack.show.good", { timeout: 20000 });
   const snack = await page.evaluate(() => document.querySelector(".pay-snack").textContent);
   check(snack.includes("결제가 완료"), `성공 스낵: "${snack}"`);
+  const landed = await page.evaluate(() => ({
+    home: !!document.querySelector("#sc-home.active"),
+    splash: !!document.querySelector("#sc-splash"),
+    g1: document.querySelector(".grade-seg .gseg.on")?.textContent ?? "",
+    hash: location.hash,
+    left: sessionStorage.getItem("ss.paySubjects"),
+  }));
+  check(landed.home && !landed.splash, "성공 복귀: 첫 화면 없이 학습 지도");
+  check(landed.g1.includes("1"), `성공 복귀: 보던 학년 그대로(${landed.g1})`);
+  check(landed.hash === "#/subject/sci", `성공 복귀: 주소 = 학습 탭(${landed.hash})`);
+  check(landed.left === null, "성공 복귀: 고른 과목 메모 정리");
+  check(
+    JSON.stringify(Object.keys(seen.confirm ?? {}).sort()) === '["amount","orderId","paymentKey"]',
+    "승인 바디: 세 항목뿐(과목 메모가 섞이지 않음)",
+  );
 
   check(!!seen.order, "pay-order 호출됨");
   check(seen.order?.plan === "own" && JSON.stringify(seen.order?.subjectIds) === '["sci-g1"]', "주문 바디: plan·과목");
@@ -282,10 +298,55 @@ async function openSheet(page) {
   await page.close();
 }
 
+// ───────────────────── [B2] 성공 복귀 — 다른 학년 것만 샀으면 그 학년 지도 ─────────────────────
+{
+  console.log("[B2] 성공 복귀(중1 지도를 보다가 중2 과학만 결제)");
+  const routes = async (page) => {
+    await page.route("**/functions/v1/pay-confirm", (route) =>
+      route.fulfill({
+        contentType: "application/json",
+        body: JSON.stringify({
+          ok: true,
+          subjects: ["sci-g2"],
+          plan: "own",
+          entitlements: [{ subject_id: "sci-g2", plan: "own", expires_at: null }],
+        }),
+      }),
+    );
+  };
+  const page = await newPage({ payreal: true, fakeUser: "e2e-user-1b", routes });
+  // 결제창으로 떠나기 직전의 기기 상태를 흉내 낸다(같은 주문 번호의 과목 메모).
+  await page.addInitScript(() => {
+    if (location.search.includes("pay=ok")) {
+      sessionStorage.setItem("ss.paySubjects", JSON.stringify({ orderId: "ss_e2e_order_2", subjectIds: ["sci-g2"] }));
+    }
+  });
+  await page.goto(`http://localhost:${PORT}/?pay=ok&paymentKey=pk_e2e_2&orderId=ss_e2e_order_2&amount=4900`, {
+    waitUntil: "networkidle",
+  });
+  await page.waitForSelector(".pay-snack.show.good", { timeout: 20000 });
+  const landed = await page.evaluate(() => ({
+    home: !!document.querySelector("#sc-home.active"),
+    splash: !!document.querySelector("#sc-splash"),
+    on: document.querySelector(".grade-seg .gseg.on")?.textContent ?? "",
+    viewGrade: JSON.parse(localStorage.getItem("science-app.v1")).viewGrade,
+    homes: document.querySelectorAll("#sc-home").length,
+  }));
+  check(landed.home && !landed.splash && landed.homes === 1, "다른 학년 결제: 첫 화면 없이 학습 지도 한 장");
+  check(landed.viewGrade === "g2" && landed.on.includes("2"), `다른 학년 결제: 산 학년 지도(${landed.on})`);
+  await page.close();
+}
+
 // ───────────────────── [C] failUrl 복귀 — 취소 스낵 + 주소 청소 ─────────────────────
 {
   console.log("[C] failUrl 복귀(취소)");
   const page = await newPage();
+  // 결제창으로 떠나기 직전의 기기 상태를 흉내 낸다(두 과목을 고르고 떠났다).
+  await page.addInitScript(() => {
+    if (location.search.includes("pay=fail")) {
+      sessionStorage.setItem("ss.paySubjects", JSON.stringify({ orderId: "ss_e2e_order_3", subjectIds: ["sci-g1", "sci-g2"] }));
+    }
+  });
   await page.goto(
     `http://localhost:${PORT}/?pay=fail&code=PAY_PROCESS_CANCELED&message=${encodeURIComponent("사용자 취소")}`,
     { waitUntil: "networkidle" },
@@ -295,6 +356,22 @@ async function openSheet(page) {
   check(snack.includes("취소"), `취소 스낵: "${snack}"`);
   const urlClean = await page.evaluate(() => location.search === "");
   check(urlClean, "failUrl 쿼리 청소(OAuth ?code 오인 차단)");
+  const back = await page.evaluate(() => ({
+    paywall: !!document.querySelector("#sc-paywall.active"),
+    splash: !!document.querySelector("#sc-splash"),
+    home: !!document.querySelector("#sc-home"),
+    hash: location.hash,
+    on: [...document.querySelectorAll(".pwx-subs [aria-pressed='true'], .pwx-subs .on")].map((b) => b.textContent.trim()),
+    left: sessionStorage.getItem("ss.paySubjects"),
+    prem: JSON.parse(localStorage.getItem("science-app.v1")).premium,
+  }));
+  check(back.paywall && !back.splash && back.home, "실패 복귀: 첫 화면 없이 결제 화면(아래에 학습 지도)");
+  check(back.hash === "#/pricing", `실패 복귀: 주소 = 상품 화면(${back.hash})`);
+  check(back.on.length === 2, `실패 복귀: 고르던 두 과목 그대로(${back.on.join(" / ")})`);
+  check(back.left === null && back.prem === false, "실패 복귀: 과목 메모 정리, 이용권 그대로");
+  await page.evaluate(() => document.querySelector("#sc-paywall .backbtn").click());
+  await page.waitForFunction(() => !!document.querySelector("#sc-home.active") && !document.querySelector("#sc-paywall.active"), null, { timeout: 8000 });
+  check(true, "실패 복귀: 결제 화면을 닫으면 학습 지도");
   await page.close();
 }
 

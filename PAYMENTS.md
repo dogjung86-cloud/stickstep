@@ -14,6 +14,7 @@ PG 심사 대기 기간에 **테스트 키로 전 구간을 가동**해 두고, 
     ② 토스 v2 SDK(js.tosspayments.com/v2/standard) requestPayment(method: CARD — 카드/간편 통합결제창)
     ③ 결제창 인증 → successUrl(/?pay=ok&paymentKey&orderId&amount) 리다이렉트 복귀
   → capturePaymentReturn(main.ts 부팅 최상단 — 주소 즉시 청소, OAuth ?code 오인 차단)
+    (돌아온 화면: 성공이면 학습 지도, 실패나 취소면 고르던 과목 그대로의 결제 화면. 2026-12-10, CLAUDE.md 결제 항목)
   → resumePaymentConfirm ─ 세션 복원 대기 → ④ pay-confirm(엣지 함수)
     → 토스 승인 API(POST /v1/payments/confirm, Basic base64("시크릿키:"), 멱등 키 = orderId)
     → orders paid 갱신 + entitlements(과목별 이용권) 지급 → 클라 store 반영 + 성공 스낵
@@ -131,7 +132,7 @@ NOT_FOUND_PAYMENT_SESSION, UNAUTHORIZED 아님). 이후 테스트 결제는 개�
   multipart(metadata{entrypoint_path:"index.ts", verify_jwt:false} + file). CORS·JWT는 함수 코드가 처리.
 - 테이블 정본 = `supabase/schema.sql`의 "결제" 블록(orders·entitlements·RLS·터치 트리거) —
   적용 완료(2026-08-13). 재적용도 관리 API database/query로(블록 전체 멱등).
-- 결제 e2e: `PORT=<dev포트> node qa/e2e-pay.mjs`(62검증: 가격·판매 스위치·판매 과목 동기, 결제 복귀 주소 소스, 폴백 키 0, 키 짝 가드
+- 결제 e2e: `PORT=<dev포트> node qa/e2e-pay.mjs`(74검증: 가격·판매 스위치·판매 과목 동기, 결제 복귀 주소 소스, 폴백 키 0, 키 짝 가드
   소스, 시트 계약(통신판매업 번호 포함), 로그인 게이트, 스텁 왕복(clientMode 포함), 실패 복귀, [E] mode_mismatch 시
   결제창 미개시, [F] 판매 닫힘 시 CTA 잠금·시트 미개시·buyPremium closed).
   **라이브 전환 뒤에는 실서버 테스트 결제가 불가**하다(서버 시크릿이 live라 테스트 키 결제는 키 짝 가드가
