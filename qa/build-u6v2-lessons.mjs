@@ -8,6 +8,8 @@
 // 섹션 교체는 시작·종료 마커 사이만(종료 마커 소실 시 throw — u1 v2 §13 공유 파일 사고 계보).
 // 실행 뒤 반드시 npx tsc --noEmit.
 // node qa/build-u6v2-lessons.mjs
+// [2026-12] u6 풀은 v3로 바뀌었다(EXAM_GUIDE "u6 v3"). 이 스크립트는 레슨 파일을 옛 v2로 덮어쓰므로 돌리지 않는다.
+if (!process.env.FORCE_U6_V2) { console.log("u6 풀은 v3다. 이 스크립트는 쓰지 않는다(EXAM_GUIDE의 u6 v3 소단락)."); process.exit(1); }
 import { readFileSync, writeFileSync } from "node:fs";
 
 const SRC = ["qa/u6v2-pilot.ts", "qa/u6v2-rest-a.ts", "qa/u6v2-rest-b.ts", "qa/u6v2-rest-c.ts", "qa/u6v2-rest-d.ts", "qa/u6v2-rest-e.ts"];
