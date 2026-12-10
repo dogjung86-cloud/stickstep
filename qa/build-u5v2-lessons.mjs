@@ -1,3 +1,5 @@
+// [2026-12] u5 풀은 v3로 바뀌었다(EXAM_GUIDE "u5 v3"). 이 스크립트는 레슨 파일을 옛 v2로 덮어쓰므로 돌리지 않는다.
+if (!process.env.FORCE_U5_V2) { console.log("u5 풀은 v3다. 이 스크립트는 쓰지 않는다(EXAM_GUIDE의 u5 v3 소단락)."); process.exit(1); }
 // u5 v2 이식 생성기(u3 v2판 계승 · 과학 재출제 7호): 스테이징 qa/u5v2-{pilot,rest-a~e}.ts의
 // 문항 블록을 슬롯 순으로 재조립해 src/content/exams/u5l1~l7.ts + u5.ts를 재생성하고,
 // 신작 헬퍼(AR·FB·GD·SH·BS·FR·TJ + twoBoxesFig)를 ui/examFigures.ts "u5 v2" 섹션으로 승격한다.
