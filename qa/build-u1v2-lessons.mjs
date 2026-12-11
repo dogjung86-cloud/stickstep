@@ -4,6 +4,8 @@
 // 수정은 반드시 스테이징에서 한 뒤 이 스크립트를 다시 돌린다(레슨 파일 직접 수정 금지).
 // 파일럿만 있으면 부분 이식(레슨당 8문항) · 전 파일이 있으면 160 전수 검사.
 // node qa/build-u1v2-lessons.mjs
+// [2026-12] u1 풀은 v3로 바뀌었다(EXAM_GUIDE "u1 v3"). 이 스크립트는 레슨 파일을 옛 v2로 덮어쓰므로 돌리지 않는다.
+if (!process.env.FORCE_U1_V2) { console.log("u1 풀은 v3다. 이 스크립트는 쓰지 않는다(EXAM_GUIDE의 u1 v3 소단락)."); process.exit(1); }
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const SRC = ["qa/u1v2-pilot.ts", "qa/u1v2-rest-a.ts", "qa/u1v2-rest-b.ts", "qa/u1v2-rest-c.ts", "qa/u1v2-rest-d.ts", "qa/u1v2-rest-e.ts"].filter((p) => existsSync(p));
