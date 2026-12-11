@@ -555,9 +555,9 @@ function openRefund(): void {
 
 /** 결제 내역 · 환불(2026-12-10): 마이 탭 메뉴 줄이 연다. 환불하면 마이 탭의 프리미엄 줄을 다시 그린다(onChanged).
  *  화면은 동적 import(결제한 사람만 여는 화면이라 첫 번들에 싣지 않는다). */
-function openOrders(onChanged?: () => void): void {
+function openOrders(onChanged?: () => void, onHeldCount?: (n: number) => void): void {
   void import("./screens/orders").then(({ ordersScreen }) =>
-    nav.go(ordersScreen({ onClose: () => nav.back(), onLogin: () => openLogin("back"), onOpenRefund: openRefund, onChanged })),
+    nav.go(ordersScreen({ onClose: () => nav.back(), onLogin: () => openLogin("back"), onOpenRefund: openRefund, onChanged, onHeldCount })),
   );
 }
 

@@ -45,6 +45,13 @@ Deno.serve(async (req) => {
   if (!order || order.user_id !== user.id)
     return json(404, { error: "order_not_found", message: "주문을 찾지 못했어요." });
 
+  /** 다시 지급하지 않을 과목: 환불한 과목 + 환불을 처리하는 중이거나 접수해 둔 과목. */
+  const withheld = (): Set<string> =>
+    new Set([
+      ...((order.refunded_subject_ids ?? []) as string[]),
+      ...(((order.refund_pending as { ids?: string[] } | null)?.ids ?? []) as string[]),
+    ]);
+
   const activeEnts = async (): Promise<EntRow[]> => {
     const nowIso = new Date().toISOString();
     const { data } = await sb.from("entitlements").select("subject_id, plan, expires_at").eq("user_id", user.id);
@@ -68,7 +75,8 @@ Deno.serve(async (req) => {
         ? new Date(new Date(approvedIso).getTime() + PASS30_DAYS * 24 * 60 * 60 * 1000).toISOString()
         : null;
     // 환불한 과목은 다시 지급하지 않는다(부분 환불 뒤 성공 페이지를 다시 열거나 이 함수를 다시 불러도, pay-refund 2026-12-10).
-    const refunded = new Set((order.refunded_subject_ids ?? []) as string[]);
+    // 환불을 처리하는 중이거나 접수해 둔 과목(refund_pending.ids, 2026-12-11)도 같다: 이용권은 회수한 채로 결제사 취소를 기다린다.
+    const refunded = withheld();
     const rows = (order.subject_ids as string[])
       .filter((id) => !refunded.has(id))
       .filter((id) => {
@@ -94,7 +102,7 @@ Deno.serve(async (req) => {
     const granted = await grant(order.approved_at ?? new Date().toISOString());
     return json(200, {
       ok: true,
-      subjects: (order.subject_ids as string[]).filter((id) => !((order.refunded_subject_ids ?? []) as string[]).includes(id)),
+      subjects: (order.subject_ids as string[]).filter((id) => !withheld().has(id)),
       plan: order.plan,
       receiptUrl: order.receipt_url,
       entitlements: await activeEnts(),

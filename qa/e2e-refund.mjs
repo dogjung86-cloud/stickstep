@@ -3,6 +3,8 @@
 // [B] 실제 길(ss.payreal + ss.payFakeUser, pay-refund는 page.route 스텁): 과목 고르기와 금액표, 요청 바디,
 //     서버 거절 안내, 성공 뒤 이용권 교체, 계산할 수 없는 금액(null) 잠금, 진행 중 표시
 // [C] 빈 내역과 실패 안내
+// [D] 결제사가 취소를 거절해 접수된 환불(2026-12-11): DEV 스텁(ss.refundhold)과 실제 길 스텁. 카드의 "환불 접수"와 안내,
+//     운영 계정(ss.refundadmin)의 "처리할 환불" 목록과 주문 번호 복사, 마이 탭 줄의 표시
 // 서버 쪽 계산과 상태 전이는 서버 없이 도는 qa/check-pay-refund.mjs 가 본다.
 import { mkdirSync } from "node:fs";
 import { chromium } from "playwright-core";
@@ -27,8 +29,13 @@ const SEED = {
 const HMR_STUB =
   "export const createHotContext=()=>({accept(){},dispose(){},prune(){},on(){},send(){}});export function updateStyle(id,css){let s=document.querySelector(`style[data-vite-dev-id=\"${id}\"]`);if(!s){s=document.createElement('style');s.setAttribute('data-vite-dev-id',id);document.head.appendChild(s)}s.textContent=css}export function removeStyle(){}export function injectQuery(u){return u}";
 
-async function newPage({ seed = {}, real = false, routes = null } = {}) {
-  const page = await browser.newPage({ viewport: { width: 390, height: 700 }, deviceScaleFactor: 2 });
+async function newPage({ seed = {}, real = false, routes = null, session = {} } = {}) {
+  const page = await browser.newPage({
+    viewport: { width: 390, height: 700 },
+    deviceScaleFactor: 2,
+    timezoneId: "Asia/Seoul", // 처리 기한(영업일)과 날짜 표시는 한국 시간 기준
+    permissions: ["clipboard-read", "clipboard-write"],
+  });
   page.on("pageerror", (e) => {
     fails += 1;
     console.log("PAGEERROR:", e.message);
@@ -36,14 +43,15 @@ async function newPage({ seed = {}, real = false, routes = null } = {}) {
   await page.route("**/@vite/client", (route) => route.fulfill({ contentType: "application/javascript", body: HMR_STUB }));
   if (routes) await routes(page);
   await page.addInitScript(
-    ({ seed, real }) => {
+    ({ seed, real, session }) => {
       localStorage.setItem("science-app.v1", JSON.stringify(seed));
       if (real) {
         sessionStorage.setItem("ss.payreal", "1");
         sessionStorage.setItem("ss.payFakeUser", "e2e-user");
       }
+      for (const [k, v] of Object.entries(session)) sessionStorage.setItem(k, v);
     },
-    { seed: { ...SEED, ...seed }, real },
+    { seed: { ...SEED, ...seed }, real, session },
   );
   return page;
 }
@@ -85,6 +93,7 @@ const ids = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("scien
   check(card.includes("결제 완료") && card.includes("9,800원"), "[A] 주문 카드: 결제 완료, 9,800원");
   check(/중1 과학\s*이용 전 · \d+월 \d+일까지 환불 가능/.test(card) && /중2 과학\s*이용 시작 · 환불 불가/.test(card), "[A] 과목별 상태(이용 전, 이용 시작)");
   check(!/[—–]|평생|교과서|스틱맨/.test(await text(page, "#sc-orders")), "[A] 화면 문구 규칙(대시, 금지어 0)");
+  check(!(await page.$("#sc-orders .rfd-ops")), "[A] 운영 계정이 아니면 '처리할 환불' 목록이 없다");
   await shot(page, "a1-list");
   await page.click(".rfd-go");
   await page.waitForSelector(".rfd-sheet.open");
@@ -218,6 +227,101 @@ const ids = (page) => page.evaluate(() => JSON.parse(localStorage.getItem("scien
   const f = await text(page3, "#sc-orders");
   check(f.includes("다시 불러오기") && !f.includes("undefined"), "[C] 서버에 닿지 못하면 안내와 '다시 불러오기'");
   await page3.close();
+}
+
+// ── [D] 결제사가 취소를 거절해 접수된 환불 ──
+{
+  // DEV 스텁: ss.refundhold면 환불이 접수로 남고, ss.refundadmin이면 운영 계정처럼 "처리할 환불"이 보인다.
+  const page = await newPage({
+    seed: { premium: true, premiumSubjectIds: ["sci-g1"] },
+    session: { "ss.refundhold": "1", "ss.refundadmin": "1" },
+  });
+  await openOrders(page);
+  check(!(await page.$("#sc-orders .rfd-ops")), "[D] 처리할 환불이 없으면 목록을 그리지 않는다");
+  await page.click(".rfd-go");
+  await page.waitForSelector(".rfd-sheet.open");
+  await page.click(".rfd-confirm");
+  await page.waitForFunction(() => document.querySelector("#sc-orders .rfd-pill")?.textContent === "환불 접수", { timeout: 6000 });
+  const card = await text(page, "#sc-orders .rfd-card");
+  check(/중1 과학\s*환불 접수 · 처리 중/.test(card) && card.includes("환불 요청을 받았어요") && card.includes("3영업일"), "[D] 카드: 환불 접수, 과목 상태와 3영업일 안내");
+  check(!(await page.$("#sc-orders .rfd-go")) && !card.includes("다른 과목도"), "[D] 환불하기 단추 없음(남은 과목이 없으면 메일 안내도 없다)");
+  check((await text(page, "#sc-orders .snack")).includes("환불 요청을 받았어요"), "[D] 스낵: 환불 요청을 받았어요");
+  check((await ids(page)).length === 0, "[D] 접수한 과목은 기기에서도 잠긴다");
+  await page.waitForSelector("#sc-orders .rfd-ops", { timeout: 6000 });
+  const ops = await text(page, "#sc-orders .rfd-ops");
+  check(ops.includes("처리할 환불") && ops.includes("1건") && ops.includes("ss_dev_stub") && ops.includes("4,900원"), "[D] 운영: 처리할 환불 1건(주문 번호, 금액)");
+  check(ops.includes("취소액 입금") && ops.includes("취소 한도 초과") && /\d+월 \d+일\([일월화수목금토]\)까지 처리/.test(ops), "[D] 운영: 상점관리자 안내, 사유, 처리 기한");
+  check((await page.evaluate(() => document.querySelector("#sc-orders .rfd-ops").compareDocumentPosition(document.querySelector("#sc-orders .rfd-card")) & Node.DOCUMENT_POSITION_FOLLOWING)) > 0, "[D] 운영 목록은 맨 위");
+  check(!/[—–]|평생|교과서|스틱맨/.test(await text(page, "#sc-orders")), "[D] 화면 문구 규칙(대시, 금지어 0)");
+  await page.click("#sc-orders .rfd-op-copy");
+  await page.waitForTimeout(300);
+  const clip = await page.evaluate(() => navigator.clipboard.readText().catch(() => ""));
+  check(clip === "ss_dev_stub" && (await text(page, "#sc-orders .snack")).includes("복사했어요"), "[D] 주문 번호 복사");
+  await shot(page, "d1-held-ops");
+  await page.click("#sc-orders .backbtn");
+  await page.waitForTimeout(600);
+  const row = await page.evaluate(() => [...document.querySelectorAll("#sc-my .my-row")].find((r) => r.textContent.includes("결제 내역 · 환불"))?.innerText ?? "");
+  check(row.includes("처리할 환불 1건"), "[D] 마이 탭 줄에 '처리할 환불 1건'");
+  await shot(page, "d2-my-row");
+  await page.close();
+
+  // 실제 길 스텁: 서버가 held로 답하는 경우와 운영 목록 요청(action admin)
+  const srv = { calls: [], held: false };
+  const view = () => ({
+    orderId: "ss_e2e", plan: "own", amount: 9800, refundedAmount: 0, status: "paid",
+    approvedAt: "2026-12-09T03:00:00.000Z", deadline: "2026-12-16T14:59:59.999Z", method: "카드", receiptUrl: null, busy: false,
+    held: srv.held ? { amount: 4900, since: "2026-12-10T12:09:52.000Z" } : null,
+    subjects: [
+      { id: "sci-g1", name: "중1 과학", state: "refundable" },
+      { id: "sci-g2", name: "중2 과학", state: srv.held ? "requested" : "refundable" },
+    ],
+    refundByCount: srv.held ? [0, 4900] : [0, 4900, 9800],
+  });
+  const route = (p) =>
+    p.route("**/functions/v1/pay-refund", async (r) => {
+      const req = r.request();
+      const cors = { "Access-Control-Allow-Origin": "*", "Access-Control-Allow-Headers": "*" };
+      if (req.method() === "OPTIONS") return r.fulfill({ status: 204, headers: cors });
+      const body = JSON.parse(req.postData() || "{}");
+      srv.calls.push(body);
+      const json = (status, b) => r.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(b) });
+      if (body.action === "list") return json(200, { ok: true, orders: [view()] });
+      if (body.action === "admin")
+        return json(200, {
+          ok: true,
+          items: srv.held
+            ? [{ orderId: "ss_e2e", amount: 4900, subjects: ["중2 과학"], approvedAt: "2026-12-09T03:00:00.000Z", since: "2026-12-10T12:09:52.000Z", held: true, code: "EXCEED_CANCEL_LIMIT", message: "취소 한도 금액을 초과 하였습니다.", tries: 2, triedAt: "2026-12-11T01:00:00.000Z", testMode: false }]
+            : [],
+        });
+      srv.held = true;
+      return json(200, { ok: true, held: true, amount: 4900, subjects: body.subjectIds, message: "환불 요청을 받았어요.", entitlements: [{ subject_id: "sci-g1", plan: "own", expires_at: null, used_at: null, created_at: "2026-12-09T03:00:00.000Z" }] });
+    });
+  const p2 = await newPage({ real: true, seed: { premium: true, premiumSubjectIds: ["sci-g1", "sci-g2"] }, routes: route });
+  await openOrders(p2);
+  check(!srv.calls.some((c) => c.action === "admin"), "[D] 운영 계정이 아니면 운영 목록을 묻지 않는다");
+  await p2.click(".rfd-go");
+  await p2.waitForSelector(".rfd-sheet.open");
+  await p2.click(".rfd-pick[data-subject='sci-g2']");
+  await p2.click(".rfd-confirm");
+  await p2.waitForFunction(() => document.querySelector("#sc-orders .rfd-pill")?.textContent === "환불 접수", { timeout: 6000 });
+  const c2 = await text(p2, "#sc-orders .rfd-card");
+  check(/중2 과학\s*환불 접수 · 처리 중/.test(c2) && /중1 과학\s*이용 전/.test(c2) && c2.includes("다른 과목도 환불하려면") && c2.includes("support@stickstep.com"), "[D] 실제 길: 접수 카드, 남은 과목은 메일 안내");
+  check(!(await p2.$("#sc-orders .rfd-go")) && JSON.stringify(await ids(p2)) === '["sci-g1"]', "[D] 실제 길: 접수 중엔 환불하기 단추 없음, 서버가 준 이용권으로 교체");
+  check((await text(p2, "#sc-orders .snack")).includes("3영업일"), "[D] 실제 길: 스낵에 3영업일");
+  check(!(await p2.$(".rfd-sheet.open")), "[D] 실제 길: 접수 뒤 시트 닫힘");
+  await p2.waitForTimeout(500); // 시트가 내려가는 움직임이 끝난 뒤 캡처
+  await shot(p2, "d3-real-held");
+  await p2.close();
+
+  const p3 = await newPage({ real: true, seed: { premium: true, premiumSubjectIds: ["sci-g1"] }, routes: route, session: { "ss.refundadmin": "1" } });
+  await openOrders(p3);
+  await p3.waitForSelector("#sc-orders .rfd-ops", { timeout: 6000 });
+  const o3 = await text(p3, "#sc-orders .rfd-ops");
+  check(srv.calls.some((c) => c.action === "admin") && o3.includes("ss_e2e") && o3.includes("중2 과학") && o3.includes("다시 시도 2번"), "[D] 실제 길 운영: action admin 요청과 목록(다시 시도 횟수)");
+  check(o3.includes("12월 15일(화)까지 처리"), "[D] 처리 기한: 12월 10일(목) 밤 접수 → 주말 빼고 3영업일 = 12월 15일(화)");
+  await p3.waitForTimeout(600); // 화면이 밀려 들어오는 움직임이 끝난 뒤 캡처
+  await shot(p3, "d4-real-ops");
+  await p3.close();
 }
 
 await browser.close();

@@ -5,7 +5,7 @@
 // Capacitor 앱 포장 시에는 이 파일만 IAP 브리지(cordova-plugin-purchase/RevenueCat)로 바꾼다.
 // 페이월 UI는 아래 카탈로그·요금표만 읽으므로 결제 수단이 바뀌어도 그대로 동작한다.
 import { applySyncedState, getState, hasPremiumOverride, isPremium, setPremium } from "./store";
-import { currentUser, getSupabase, isAuthConfigured, onAuthChange } from "./auth";
+import { currentUser, getSupabase, isAuthConfigured, isPrivilegedUser, onAuthChange } from "./auth";
 
 /** 판매 과목 카탈로그 — 이용권 단위 = 학년×과목. icon은 core/icons.ts 키.
  *  중1 사회·역사는 콘텐츠가 있어도 판매 목록에서 일단 제외(2026-07-20 사용자 지시 — 추후 재추가).
@@ -610,8 +610,9 @@ export function resumePaymentConfirm(notify: (msg: string, ok: boolean) => void)
 // ---------- 결제 내역과 환불(2026-12-10, screens/orders.ts가 쓴다) ----------
 // 환불 자격과 금액은 전부 서버(supabase/functions/pay-refund)가 정한다. 여기는 그 답을 화면에 옮길 뿐이다.
 // 바로 환불되는 것은 환불 정책의 "단순 변심 환불"(결제 후 7일 이내, 이용 전 과목)뿐이고, 나머지는 메일 문의다.
-/** 과목별 환불 상태: 환불 가능 · 이용 시작(불가) · 기간 지남 · 환불 완료 · 메일 문의(자동으로 처리할 수 없는 경우). */
-export type RefundState = "refundable" | "used" | "expired" | "refunded" | "manual";
+// 결제사가 취소를 거절한 환불(취소 한도 초과 등)은 서버가 접수해 두고 운영자가 마무리한다(2026-12-11, held).
+/** 과목별 환불 상태: 환불 가능 · 이용 시작(불가) · 기간 지남 · 환불 완료 · 환불 접수(처리 중) · 메일 문의(자동으로 처리할 수 없는 경우). */
+export type RefundState = "refundable" | "used" | "expired" | "refunded" | "requested" | "manual";
 export interface OrderView {
   orderId: string;
   plan: PlanId;
@@ -625,33 +626,40 @@ export interface OrderView {
   receiptUrl: string | null;
   /** 이 결제의 환불이 지금 처리 중이다(다른 창에서 눌렀거나 결제사 확인이 늦는 중). */
   busy: boolean;
+  /** 결제사가 취소를 거절해 접수해 둔 환불(운영자가 마무리한다). 없으면 null. 이 기능 전의 서버 응답에는 없다. */
+  held?: { amount: number; since: string } | null;
   subjects: { id: string; name: string; state: RefundState }[];
   /** refundByCount[k] = 환불 가능한 과목 가운데 k개를 환불할 때 돌려받는 금액. null이면 자동 계산 불가(메일 문의). */
   refundByCount: (number | null)[];
 }
 export type OrdersOutcome = { r: "ok"; orders: OrderView[] } | { r: "login" } | { r: "unavailable" } | { r: "fail"; msg: string };
-export type RefundOutcome = { r: "ok"; amount: number } | { r: "login" } | { r: "fail"; msg: string };
+/** held: 결제가 바로 취소되지 않고 환불 요청이 접수됐다(3영업일 안에 운영자가 마무리한다). */
+export type RefundOutcome = { r: "ok"; amount: number; held: boolean } | { r: "login" } | { r: "fail"; msg: string };
 
 // DEV 스텁(기본 개발 서버: 결제가 즉시 해금 스텁이라 서버에 주문이 없다): 지금 가진 이용권으로 주문 한 건을 지어 보여 준다.
 // 환불하면 그 과목을 기기에서 잠그고 "환불 완료"로 남긴다(탭을 닫으면 사라진다). 실제 흐름은 ss.payreal="1".
+// sessionStorage "ss.refundhold"="1"이면 환불이 결제사 거절로 접수된 것처럼 "환불 접수"로 남긴다(서버의 held 흉내).
 const devRefunded = new Set<string>();
+const devHeld = new Map<string, { ids: string[]; amount: number; since: string }>();
 let devOrderIds: string[] = [];
+const DEV_ORDER_ID = "ss_dev_stub";
 function devOrders(): OrderView[] {
   const owned = (getState().premiumSubjectIds ?? []).filter((id) => SELLABLE_SUBJECTS.some((s) => s.id === id));
   devOrderIds = [...new Set([...devOrderIds, ...owned])];
   if (devOrderIds.length === 0) return [];
   const unit = EARLY_BIRD.perSubject;
   const used = getState().paidUse ?? {};
+  const held = devHeld.get(DEV_ORDER_ID) ?? null;
   const subjects = devOrderIds.map((id) => ({
     id,
     name: SELLABLE_SUBJECTS.find((s) => s.id === id)?.name ?? id,
-    state: (devRefunded.has(id) ? "refunded" : used[id] ? "used" : "refundable") as RefundState,
+    state: (devRefunded.has(id) ? "refunded" : held?.ids.includes(id) ? "requested" : used[id] ? "used" : "refundable") as RefundState,
   }));
   const can = subjects.filter((s) => s.state === "refundable").length;
   const approved = Date.now() - 24 * 60 * 60 * 1000;
   return [
     {
-      orderId: "ss_dev_stub",
+      orderId: DEV_ORDER_ID,
       plan: "own",
       amount: unit * devOrderIds.length,
       refundedAmount: unit * devRefunded.size,
@@ -661,6 +669,7 @@ function devOrders(): OrderView[] {
       method: "카드",
       receiptUrl: null,
       busy: false,
+      held: held ? { amount: held.amount, since: held.since } : null,
       subjects,
       refundByCount: Array.from({ length: can + 1 }, (_, k) => unit * k),
     },
@@ -690,10 +699,13 @@ export async function listOrders(): Promise<OrdersOutcome> {
  *  성공하면 환불한 과목의 이용권이 기기에서도 바로 사라진다. */
 export async function requestRefund(orderId: string, subjectIds: string[], amount: number): Promise<RefundOutcome> {
   if (isDev && !devRealPay()) {
-    for (const id of subjectIds) devRefunded.add(id);
-    const left = (getState().premiumSubjectIds ?? []).filter((id) => !devRefunded.has(id));
+    const hold = sessionStorage.getItem("ss.refundhold") === "1";
+    if (hold) devHeld.set(orderId, { ids: [...subjectIds], amount, since: new Date().toISOString() });
+    else for (const id of subjectIds) devRefunded.add(id);
+    const gone = (id: string): boolean => devRefunded.has(id) || !!devHeld.get(orderId)?.ids.includes(id);
+    const left = (getState().premiumSubjectIds ?? []).filter((id) => !gone(id));
     applyEntitlements(left.map((id) => ({ subject_id: id, plan: "own", expires_at: null })));
-    return { r: "ok", amount };
+    return { r: "ok", amount, held: hold };
   }
   const token = await sessionToken();
   if (!token) return { r: "login" };
@@ -707,7 +719,62 @@ export async function requestRefund(orderId: string, subjectIds: string[], amoun
     return { r: "fail", msg };
   }
   // 서버가 돌려준 남은 이용권으로 기기를 바꾼다(빈 목록도 그대로 반영한다: 마지막 과목을 환불하면 프리미엄이 꺼진다).
+  // 접수해 둔 환불(held)도 같다: 서버가 이용권을 이미 회수했다.
   if (Array.isArray(res.body.entitlements)) applyEntitlements(res.body.entitlements as EntitlementRow[]);
   else await refreshEntitlements();
-  return { r: "ok", amount: Number(res.body.amount ?? amount) };
+  return { r: "ok", amount: Number(res.body.amount ?? amount), held: res.body.held === true };
+}
+
+// ---------- 처리할 환불(운영 계정, 2026-12-11) ----------
+// 결제사가 취소를 거절해 접수해 둔 환불의 목록이다. 운영자가 토스 상점관리자에서 그 결제를 취소하면, 다음에 이 목록이나
+// 고객의 결제 내역이 열릴 때 서버가 결제 조회로 취소를 확인해 원장에 적고 목록에서 뺀다. 서버는 운영 계정만 받는다(403).
+// 고객을 알아볼 정보(이메일, 이름)는 오지 않는다: 주문 번호로 상점관리자에서 찾는다.
+export interface HeldRefund {
+  orderId: string;
+  amount: number;
+  /** 환불할 과목 이름. */
+  subjects: string[];
+  approvedAt: string | null;
+  /** 접수한 때. 처리 기한(3영업일)의 기준이다. */
+  since: string;
+  /** false면 접수가 아니라 결제사 응답을 기다리는 중인 환불이다(보통 몇 분 안에 저절로 맞춰진다). */
+  held: boolean;
+  code: string | null;
+  message: string | null;
+  tries: number;
+  triedAt: string;
+  testMode: boolean;
+}
+export type HeldOutcome = { r: "ok"; items: HeldRefund[] } | { r: "fail"; msg: string };
+
+/** 처리할 환불을 볼 수 있는 계정인가(운영 계정). DEV는 sessionStorage "ss.refundadmin"="1"로 켠다. */
+export function isRefundOperator(): boolean {
+  if (isDev && sessionStorage.getItem("ss.refundadmin") === "1") return true;
+  return isPrivilegedUser(currentUser());
+}
+
+/** 처리할 환불 목록. 부를 때마다 서버가 결제사 상태를 다시 보고 끝난 것은 원장에 적는다. */
+export async function listHeldRefunds(): Promise<HeldOutcome> {
+  if (isDev && !devRealPay()) {
+    const items: HeldRefund[] = [...devHeld].map(([orderId, h]) => ({
+      orderId,
+      amount: h.amount,
+      subjects: h.ids.map((id) => SELLABLE_SUBJECTS.find((s) => s.id === id)?.name ?? id),
+      approvedAt: new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString(),
+      since: h.since,
+      held: true,
+      code: "EXCEED_CANCEL_LIMIT",
+      message: "취소 한도 금액을 초과 하였습니다.",
+      tries: 0,
+      triedAt: h.since,
+      testMode: false,
+    }));
+    return { r: "ok", items };
+  }
+  const token = await sessionToken();
+  if (!token) return { r: "fail", msg: "로그인이 필요해요." };
+  const res = await payApi("pay-refund", token, { action: "admin" });
+  if (res.status !== 200 || !res.body?.ok || !Array.isArray(res.body.items))
+    return { r: "fail", msg: String(res.body?.message ?? "처리할 환불을 불러오지 못했어요.") };
+  return { r: "ok", items: res.body.items as HeldRefund[] };
 }

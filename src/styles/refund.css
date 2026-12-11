@@ -12,6 +12,7 @@
 .rfd-pill.paid { background: var(--blue-tint); color: var(--blue); }
 .rfd-pill.part { background: #FFF4DB; color: #9A6B00; }
 .rfd-pill.done { background: var(--n100); color: var(--n600); }
+.rfd-pill.req { background: #FFF4DB; color: #9A6B00; }
 .rfd-title { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 8px; }
 .rfd-title b { font-size: 16px; font-weight: 800; color: var(--ink); word-break: keep-all; }
 .rfd-title span { flex: none; font-size: 15px; font-weight: 800; color: var(--ink); }
@@ -23,6 +24,36 @@
 .rfd-sub span { font-size: 12.5px; font-weight: 600; color: var(--n500); text-align: right; word-break: keep-all; }
 .rfd-sub.refundable span { color: var(--blue); }
 .rfd-sub.refunded b { color: var(--n500); }
+.rfd-sub.requested span { color: #9A6B00; }
+
+/* 접수해 둔 환불(2026-12-11): 결제사가 바로 취소하지 않아 운영자가 마무리하는 동안의 안내 */
+.rfd-held { margin-top: 10px; padding: 12px 14px; border-radius: var(--r-sm); background: #FFF8E6; }
+.rfd-held-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rfd-held-top b { font-size: 14px; font-weight: 800; color: #7A5400; }
+.rfd-held-top span { flex: none; font-size: 14px; font-weight: 800; color: var(--ink); }
+.rfd-held p { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--n600); word-break: keep-all; }
+.rfd-held a { color: var(--n700); text-decoration: underline; text-underline-offset: 3px; }
+
+/* 처리할 환불(운영 계정만): 상점관리자에서 취소할 주문 번호와 금액 */
+.rfd-ops { padding: 14px 16px 6px; border-radius: var(--r-lg); background: var(--n0); border: 1.5px solid #F2C14E; box-shadow: var(--sh-card); }
+.rfd-ops-head { display: flex; align-items: baseline; gap: 8px; }
+.rfd-ops-head b { font-size: 16px; font-weight: 800; color: var(--ink); }
+.rfd-ops-head span { font-size: 14px; font-weight: 800; color: #9A6B00; }
+.rfd-ops-guide { margin: 6px 0 0; font-size: 12.5px; line-height: 1.6; color: var(--n600); word-break: keep-all; }
+.rfd-op-list { list-style: none; margin: 10px 0 0; padding: 0; }
+.rfd-op { padding: 11px 0 10px; border-top: 1px solid var(--n100); }
+.rfd-op-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.rfd-op-top b { font-size: 14.5px; font-weight: 800; color: var(--ink); word-break: keep-all; }
+.rfd-op-top span { flex: none; font-size: 15px; font-weight: 900; color: var(--ink); }
+.rfd-op-id { display: flex; align-items: center; gap: 8px; margin-top: 6px; }
+.rfd-op-id code { flex: 1; min-width: 0; overflow-wrap: anywhere; font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; font-size: 12.5px; color: var(--n700); user-select: all; -webkit-user-select: all; }
+.rfd-op-copy { flex: none; padding: 6px 10px; border-radius: var(--r-sm); border: 1px solid var(--n300); background: var(--n0); font-size: 12.5px; font-weight: 700; color: var(--n700); }
+.rfd-op-copy:active { transform: scale(.965); background: var(--n50); }
+.rfd-op-meta { margin: 5px 0 0; font-size: 12.5px; line-height: 1.55; color: var(--n600); word-break: keep-all; }
+.rfd-op.wait .rfd-op-meta:first-of-type { color: var(--n500); }
+
+/* 마이 탭 "결제 내역 · 환불" 줄: 운영 계정에 처리할 환불이 있을 때(screens/my.ts setHeldBadge) */
+.my-row.refund-alert .my-row-v { color: #9A6B00; font-weight: 800; }
 
 .rfd-back { display: flex; align-items: baseline; justify-content: space-between; padding: 10px 0 2px; border-top: 1px solid var(--n100); font-size: 13px; color: var(--n600); }
 .rfd-back b { font-size: 14px; font-weight: 800; color: var(--ink); }

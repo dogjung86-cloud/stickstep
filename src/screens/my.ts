@@ -13,7 +13,7 @@ import { icon } from "../core/icons";
 import { haptic, HAPTIC } from "../core/haptics";
 import { getState, currentStreak, setNickname, setSchool, isWideOff, setWideOff, isPremium, hasSubjectChoice, getViewGrade } from "../core/store";
 import { onAuthChange, currentUser, pushNickname, signOut } from "../core/auth";
-import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS, hasPass, salesOpen } from "../core/purchase";
+import { ownedPremiumSubjectIds, SELLABLE_SUBJECTS, hasPass, salesOpen, isRefundOperator, listHeldRefunds } from "../core/purchase";
 import { openParentShareSheet } from "../ui/parentShareSheet";
 import { SCHOOL_KINDS, SCHOOL_KIND_DEFAULT, SCHOOL_QUERY_MIN, SCHOOL_QUERY_MAX, cleanSchoolQuery, pushSchool, schoolAllowed, searchSchools, type School } from "../core/school";
 import { nickBlocked } from "../core/nickFilter";
@@ -32,7 +32,7 @@ export function myScreen(o: {
   onOpenPolicy: () => void;
   onOpenRefund: () => void;
   /** 결제 내역 · 환불 화면(2026-12-10). 환불로 이용권이 바뀌면 onChanged를 부른다. */
-  onOpenOrders: (onChanged?: () => void) => void;
+  onOpenOrders: (onChanged?: () => void, onHeldCount?: (n: number) => void) => void;
   onOpenTerms: () => void;
 }): Screen {
   const st = getState();
@@ -468,10 +468,32 @@ export function myScreen(o: {
     premiumValue.textContent = premiumSummary();
     premiumRow.classList.toggle("premium-active", isPremium());
   }
+  // 결제 내역 · 환불. 운영 계정에는 처리할 환불(결제사가 거절해 접수해 둔 환불, 2026-12-11)의 수를 이 줄에 보인다.
+  const ordersRow = row({
+    ic: icon("coin", 17),
+    title: "결제 내역 · 환불",
+    onClick: () => o.onOpenOrders(refreshPremiumRow, setHeldBadge),
+  });
+  const ordersValue = ordersRow.querySelector<HTMLElement>(".my-row-v")!;
+  function setHeldBadge(n: number): void {
+    ordersValue.textContent = n > 0 ? `처리할 환불 ${n}건` : "";
+    ordersRow.classList.toggle("refund-alert", n > 0);
+  }
+  let heldSeq = 0;
+  function refreshHeldBadge(): void {
+    const seq = ++heldSeq;
+    if (!isRefundOperator()) {
+      setHeldBadge(0);
+      return;
+    }
+    void listHeldRefunds().then((r) => {
+      if (seq === heldSeq && r.r === "ok") setHeldBadge(r.items.length);
+    });
+  }
   const menuRows: HTMLElement[] = [
     row({ ic: bootArt(lv.tier.id, 19), title: "스텝 장화 레벨", value: lv.tier.name, onClick: (b) => openSheet(bootSheet, b) }),
     premiumRow,
-    row({ ic: icon("coin", 17), title: "결제 내역 · 환불", onClick: () => o.onOpenOrders(refreshPremiumRow) }),
+    ordersRow,
     // 부모님께 소개하기(2026-12-10, ui/parentShareSheet.ts): 보내기 시트를 연다. 지금 공부하는 학년의 과학을 아직 사지 않았으면 그 과목을 싣는다.
     // 판매가 닫혀 있으면 줄을 두지 않는다(받은 부모가 결제할 곳이 없다).
     ...(salesOpen()
@@ -585,6 +607,7 @@ export function myScreen(o: {
     nickBtn.classList.toggle("hidden", !signedIn); // 닉네임 편집은 로그인 전용(등록 즉시 1회 호출로 초기 상태도 처리)
     accountTitle.textContent = signedIn ? "계정 관리" : "계정 관리 · 로그인";
     refreshPremiumRow();
+    refreshHeldBadge(); // 운영 계정만 서버에 묻는다(등록 즉시 1회 호출이 첫 표시를 맡는다)
     refreshSchoolLine(); // 로그인 직후 동기화가 서버의 학교를 채택했거나 계정이 바뀐 경우
     logoutBtn.hidden = !signedIn;
     legalSep.hidden = !signedIn;
