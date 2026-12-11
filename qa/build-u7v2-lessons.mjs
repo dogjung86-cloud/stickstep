@@ -4,6 +4,8 @@
 // 수정은 반드시 스테이징에서 한 뒤 이 스크립트를 다시 돌린다(레슨 파일 직접 수정 금지).
 // 함수 본문 교체가 없는 순수 승격형 · 헬퍼 구간 추출은 인덱스 기반(g2u7 ⑥ 정규식 사고 재발 방지).
 // node qa/build-u7v2-lessons.mjs
+// [2026-12] u7 풀은 v3로 바뀌었다(EXAM_GUIDE "u7 v3"). 이 스크립트는 레슨 파일을 옛 v2로 덮어쓰므로 돌리지 않는다.
+if (!process.env.FORCE_U7_V2) { console.log("u7 풀은 v3다. 이 스크립트는 쓰지 않는다(EXAM_GUIDE의 u7 v3 소단락)."); process.exit(1); }
 import { readFileSync, writeFileSync } from "node:fs";
 
 const SRC = ["qa/u7v2-pilot.ts", "qa/u7v2-rest-a.ts", "qa/u7v2-rest-b.ts", "qa/u7v2-rest-c.ts", "qa/u7v2-rest-d.ts", "qa/u7v2-rest-e.ts"];

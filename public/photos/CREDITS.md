@@ -306,3 +306,25 @@ HMI 백색광 전면 프레임(2024-04-26, NASA/SDO — Public Domain)에서 하
 - tteokguk.webp — 떡국(한국 설) | File:Tteokguk.jpg | CC0 | soscs
 - buuz.webp — 보쯔(몽골 차강사르 찐만두) | File:Buuz.jpg | CC BY-SA 3.0 | Mizu Basyo
 - banhchung.webp — 반쯩(베트남 뗏 찹쌀떡, 우측 날짜 스탬프 크롭) | File:Banh chung vuong.jpg | Public domain | Viethavvh
+
+## 시험 u7 v3(태양계 재출제, 2026-12) NASA 사진 (public/exam/u7/nasa/)
+
+중1 Ⅶ 단원 종합 평가 v3 문항 그림(SVG `<image>`)에 넣는 NASA 공개 사진 12장. 한 변 400px JPEG로 잘라 줄였다.
+출처 글자는 문항 그림 안에 넣지 않는다(탐사선 이름과 날짜가 답의 실마리가 되고 글자가 작아진다). 받은 기록은 리포 밖 `output/exam-pilot/g1u7/photos/credits.json`과 `photos/src/`.
+NASA 사진은 공개 저작물이라 출처를 밝혀 쓰고, NASA가 앱을 보증하는 것처럼 보이게 쓰지 않으며 NASA 표장은 쓰지 않는다.
+달의 모습 6장은 NASA 과학 시각화 스튜디오(SVS 5587)가 달 탐사선의 관측 자료로 만든 모습이다(촬영 사진이 아니라서 발문에서 "사진"이라 하지 않는다).
+
+| 파일 | 내용 | 출처 | 이용 조건 |
+|---|---|---|---|
+| exam/u7/nasa/ecl_full.jpg | 월식이 시작되기 전의 보름달 | [GRC-2025-C-01618](https://images.nasa.gov/details/GRC-2025-C-01618), NASA/Jordan Cochran, 2025-03-14 | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/ecl_partial.jpg | 부분월식(달의 일부가 지구 그림자에 들어간 모습) | [GRC-2025-C-01616](https://images.nasa.gov/details/GRC-2025-C-01616), NASA/Jordan Cochran, 2025-03-14 | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/ecl_total.jpg | 개기월식(붉게 보이는 달) | [GRC-2025-C-01611](https://images.nasa.gov/details/GRC-2025-C-01611), NASA/Jordan Cochran, 2025-03-14 | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_crescentL.jpg | 왼쪽 일부가 밝은 달(그믐달, 15%) | [SVS 5587 moon.8113](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-12-05T00:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_crescentR.jpg | 오른쪽 일부가 밝은 달(초승달, 밝은 부분 16%) | [SVS 5587 moon.7597](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-11-13T12:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_full.jpg | 보름달(100%) | [SVS 5587 moon.7861](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-11-24T12:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_gibbousL.jpg | 망과 하현 사이의 달(79%) | [SVS 5587 moon.7957](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-11-28T12:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_halfL.jpg | 왼쪽 반원이 밝은 달(하현달, 50%) | [SVS 5587 moon.8023](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-12-01T06:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/moon_halfR.jpg | 오른쪽 반원이 밝은 달(상현달, 50%) | [SVS 5587 moon.7693](https://svs.gsfc.nasa.gov/5587), NASA's Scientific Visualization Studio, 2026-11-17T12:00 UTC | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/saturn.jpg | 카시니호가 찍은 토성 | [PIA06193](https://images.nasa.gov/details/PIA06193), NASA/JPL/Space Science Institute, 2004-10 | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/sun_partial.jpg | 부분일식(태양의 일부가 달에 가려진 모습) | [NHQ202608120105](https://images.nasa.gov/details/NHQ202608120105), NASA/Joel Kowsky, 2026-08-12 | Public Domain (NASA), 크롭·리사이즈 |
+| exam/u7/nasa/sun_total.jpg | 개기일식(달이 광구를 완전히 가려 코로나가 보이는 모습) | [NHQ201708210100](https://images.nasa.gov/details/NHQ201708210100), NASA/Aubrey Gemignani, 2017-08-21 | Public Domain (NASA), 크롭·리사이즈 |
